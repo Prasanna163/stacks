@@ -1,11 +1,14 @@
 {
   "name": "stacks",
   "description": "Download papers by DOI through your own signed-in browser session (for example MyLOFT), and let Claude read them. Needs the Stacks browser extension from the same repository.",
+  "license": "MIT",
   "version": "0.2.0",
   "mcpServers": {
     "stacks": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.js"]
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/dist/server.js"
+      ]
     }
   }
 }

@@ -176,3 +176,7 @@ node test/live.js      # downloads one open-access paper through your real brows
 ```
 
 Run `npm run build` before you commit, so `dist/server.js` matches the source.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
