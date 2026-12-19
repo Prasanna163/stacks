@@ -81,3 +81,8 @@ confirmed: that the institute's own counter in MyLOFT goes up by one per paper.
 - Save folder: a batch can name a full folder path, and the default comes from `PAPERS_DIR`.
   Papers already in the state under an older file name are copied to the new folder
   instead of being downloaded again.
+- Release layout: `dist/server.js` is a single bundle (`npm run build`), so the Claude plugin
+  and `.mcp.json` need no `npm install`. Papers default to `~/Papers/bulk-paper-downloader`
+  so that a plugin update cannot delete them. Versions are 0.2.0 everywhere.
+- The Claude plugin and marketplace files were written from the official docs. The Claude
+  CLI is not installed here, so `claude plugin validate` has not been run.

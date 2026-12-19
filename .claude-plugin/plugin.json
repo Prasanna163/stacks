@@ -1,0 +1,11 @@
+{
+  "name": "bulk-paper-downloader",
+  "description": "Download papers by DOI through your own signed-in browser session (for example MyLOFT), and let Claude read them. Needs the Bulk Paper Downloader browser extension from the same repository.",
+  "version": "0.2.0",
+  "mcpServers": {
+    "bulk-paper-downloader": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/server.js"]
+    }
+  }
+}

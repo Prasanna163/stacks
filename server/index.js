@@ -56,7 +56,7 @@ function report(job) {
   };
 }
 
-const server = new McpServer({ name: "bulk-paper-downloader", version: "0.1.0" });
+const server = new McpServer({ name: "bulk-paper-downloader", version: "0.2.0" });
 
 function tool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {
@@ -88,12 +88,12 @@ tool("check_setup", "Check that the user's browser extension is connected. Can t
 });
 
 tool("download_papers",
-  "Download papers to keep, by DOI through the user's own signed-in browser, several at once. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
+  "The default for finding papers. Download papers by DOI through the user's own signed-in browser and save the PDFs in the user's papers folder (or the folder the user names). Several are fetched at once. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
   { dois: doiList, folder: z.string().max(400).optional().describe("Full path of the folder to save in. Only set this when the user names one.") },
   ({ dois, folder }) => begin(dois, { folder }));
 
 tool("open_papers",
-  `Open papers temporarily so that you can read them with read_paper. Use this when the task is to assess papers or collect data from them, and download_papers only when the user wants to keep the files. Nothing is saved to the papers folder. Runs in the background: use get_progress, and read each paper once its status is "open". Call close_papers as soon as you are done. Papers are deleted automatically after ${READ_MINUTES} minutes.`,
+  `Open papers temporarily so that you can read them with read_paper. Use this only when the user asks you to read, assess or collect data from papers without keeping copies. Otherwise use download_papers. Nothing is saved to the papers folder. Runs in the background: use get_progress, and read each paper once its status is "open". Call close_papers as soon as you are done. Papers are deleted automatically after ${READ_MINUTES} minutes.`,
   { dois: doiList },
   ({ dois }) => begin(dois, { temporary: true }));
 

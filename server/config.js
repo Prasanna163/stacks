@@ -1,10 +1,13 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const dataDir = path.resolve(process.env.BPD_DATA_DIR ?? path.join(root, "data"));
+// Papers and state go to the user's home folder, not the install folder, because a plugin install
+// can be replaced on update. Set PAPERS_DIR and BPD_DATA_DIR to change them.
+const dataDir = path.resolve(process.env.BPD_DATA_DIR ?? path.join(os.homedir(), ".bulk-paper-downloader"));
 
 function number(name, fallback, min, max) {
   const value = Number(process.env[name] ?? fallback);
@@ -14,7 +17,7 @@ function number(name, fallback, min, max) {
 
 // These are set by the person in the MCP client config. No tool can change them.
 export const config = {
-  papersDir: path.resolve(process.env.PAPERS_DIR ?? path.join(root, "papers")),
+  papersDir: path.resolve(process.env.PAPERS_DIR ?? path.join(os.homedir(), "Papers", "bulk-paper-downloader")),
   stateFile: path.join(dataDir, "state.json"),
   readingDir: path.join(dataDir, "reading"),
   maxPerDay: number("MAX_PER_DAY", 40, 1, 200),

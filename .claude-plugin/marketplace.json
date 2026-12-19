@@ -1,0 +1,11 @@
+{
+  "name": "bulk-paper-downloader",
+  "owner": { "name": "Bulk Paper Downloader contributors" },
+  "plugins": [
+    {
+      "name": "bulk-paper-downloader",
+      "source": "./",
+      "description": "Download papers by DOI through your own signed-in browser session, and let Claude read them."
+    }
+  ]
+}
