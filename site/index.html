@@ -167,14 +167,19 @@ not-a-doi-here</textarea>
     <div class="wrap two">
       <div class="reveal">
         <h3>First, the browser extension</h3>
-        <p class="lead" style="margin-top:20px">It works beside your library’s own extension, such as MyLOFT, in Edge, Chrome or Brave.</p>
+        <p class="lead" style="margin:20px 0 28px">On Microsoft Edge, install it from the store. Then sign in to your library in the same browser. It works beside your library’s own extension, such as MyLOFT.</p>
+        <a class="button" href="https://microsoftedge.microsoft.com/addons/detail/stacks/ilibjhcmkeiomppaeofkigcjkkdjcijl">Install for Edge</a>
       </div>
-      <ol class="steps reveal">
-        <li>Download <a href="https://github.com/Prasanna163/stacks" style="color:inherit">the repository</a>.</li>
-        <li>Open edge://extensions (or chrome://, brave://) and turn on Developer mode.</li>
-        <li>Choose Load unpacked and pick the repository’s extension folder.</li>
-        <li>Sign in to your library in that browser.</li>
-      </ol>
+      <div class="reveal">
+        <h3>On Chrome or Brave</h3>
+        <p style="margin:20px 0">It is not in the Chrome store yet, so load it by hand.</p>
+        <ol class="steps">
+          <li>Download <a href="https://github.com/Prasanna163/stacks" style="color:inherit">the repository</a>.</li>
+          <li>Open chrome://extensions or brave://extensions and turn on Developer mode.</li>
+          <li>Choose Load unpacked and pick the repository’s extension folder.</li>
+          <li>Sign in to your library in that browser.</li>
+        </ol>
+      </div>
     </div>
     <div class="tools">
       <h3 class="wrap reveal" style="margin-bottom:20px">Then, your AI assistant</h3>
@@ -182,6 +187,10 @@ not-a-doi-here</textarea>
         <div><h3>Claude Code</h3><p>Run these two lines inside Claude Code.</p></div>
         <div class="command"><pre>/plugin marketplace add Prasanna163/stacks
 /plugin install stacks@stacks</pre><button type="button" class="button quiet" aria-label="Copy for Claude Code">Copy</button></div>
+      </div>
+      <div class="tool reveal">
+        <div><h3>Any other assistant</h3><p>Get a copy of the repository first, then follow the step for yours below.</p></div>
+        <div class="command"><pre>git clone https://github.com/Prasanna163/stacks</pre><button type="button" class="button quiet" aria-label="Copy the command to get the repository">Copy</button></div>
       </div>
       <div class="tool reveal">
         <div><h3>Codex</h3><p>Run once, with the full path to the repository.</p></div>
@@ -201,6 +210,10 @@ not-a-doi-here</textarea>
       <div class="tool reveal">
         <div><h3>Other MCP clients</h3><p>Start this command over stdio.</p></div>
         <div class="command"><pre>node "/full/path/to/stacks/dist/server.js"</pre><button type="button" class="button quiet" aria-label="Copy for Other MCP clients">Copy</button></div>
+      </div>
+      <div class="tool reveal">
+        <div><h3>Check that it works</h3><p>Keep the browser open and ask your assistant this. It should say the extension is connected.</p></div>
+        <div class="command"><p class="lead" style="margin:0;color:inherit">“Check the Stacks setup”</p></div>
       </div>
     </div>
   </section>

@@ -46,12 +46,16 @@ You need:
 
 - Node.js 20 or newer
 - Microsoft Edge, Google Chrome or Brave, signed in to your library
-- Git, to get this repository
+- Git, to get this repository (not needed for Edge with Claude Code)
 
 ## Step 1: install the browser extension (once)
 
+**Microsoft Edge:** [install Stacks from the Edge store](https://microsoftedge.microsoft.com/addons/detail/stacks/ilibjhcmkeiomppaeofkigcjkkdjcijl), then sign in to your library in Edge.
+
+**Chrome or Brave:** it is not in the Chrome store yet, so load it by hand.
+
 1. Get the code: `git clone https://github.com/Prasanna163/stacks` (or download the ZIP from GitHub).
-2. Open `edge://extensions` (or `chrome://extensions` or `brave://extensions`).
+2. Open `chrome://extensions` or `brave://extensions`.
 3. Turn on **Developer mode**, click **Load unpacked**, and choose the `extension` folder.
 4. Check that **Stacks** is listed and turned on.
 5. Sign in to your library in that browser.
@@ -60,17 +64,21 @@ Keep the browser open while you download.
 
 ## Step 2: connect your AI tool
 
-The Stacks server is in `dist/server.js`, so there is nothing to install for it.
+The Stacks server is in `dist/server.js`, so there is nothing to install for it. The Claude Code plugin
+fetches it for you. For any other tool, get the code first:
+`git clone https://github.com/Prasanna163/stacks`.
 
 ### Claude Code
 
-Open the repository folder in Claude Code and approve the `stacks` server when asked (it comes from
-`.mcp.json`). Or install it as a plugin from anywhere:
+Install the plugin:
 
 ```
 /plugin marketplace add Prasanna163/stacks
 /plugin install stacks@stacks
 ```
+
+Or open the repository folder in Claude Code and approve the `stacks` server when asked (it comes from
+`.mcp.json`).
 
 ### VS Code
 
