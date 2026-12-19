@@ -19,6 +19,7 @@ const PORT = 47200 + (process.pid % 1000);
 const here = path.dirname(fileURLToPath(import.meta.url));
 export let dir, browser, bridge;
 let proxy, port;
+let served = 0;
 
 const article = (doi, extra) => `<title>An article</title><meta name="citation_doi" content="${doi}">${extra}`;
 const pages = {
@@ -29,6 +30,7 @@ const pages = {
   "/10.1234/pdf-limit": article("10.1234/pdf-limit", '<meta name="citation_pdf_url" content="/files/over-limit.pdf">'),
   "/10.1234/rewrite": article("10.1234/rewrite", '<a href="http://publisher.test/files/pdfft-attached.pdf">Open</a>'),
   "/10.1234/endless": article("10.1234/endless", '<meta name="citation_pdf_url" content="/files/endless.pdf"><img src="/never">'),
+  "/10.1234/own-page": article("10.1234/own-page", '<meta name="citation_pdf_url" content="/files/own-page.pdf">'),
   "/interim": '<script>location.href = "/files/interim.pdf"</script>',
   "/10.1234/paywall": article("10.1234/paywall", '<meta name="citation_pdf_url" content="/buy">'),
   "/buy": "<title>Buy this article</title>",
@@ -48,6 +50,8 @@ before(async () => {
     // Reachable only at the rewritten address.
     if (hostname === "publisher.test" && /rewrite|pdfft/.test(pathname)) return res.writeHead(403).end();
     if (pathname === "/never") return;
+    // After the tab has opened it, only requests from that page work.
+    if (pathname === "/files/own-page.pdf" && served++ && !req.headers.referer) return res.writeHead(403, { "Content-Type": "text/html" }).end("refused");
     if (pathname.startsWith("/files/")) return res.writeHead(200, {
       "Content-Type": "application/pdf",
       ...(pathname.includes("attached") && { "Content-Disposition": "attachment; filename=article.pdf" }),

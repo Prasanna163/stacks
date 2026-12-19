@@ -25,3 +25,7 @@ test("does not wait for a page that never finishes loading", async () => {
   assert.deepEqual((await run(["10.1234/endless"])).statuses, ["downloaded"]);
   assert.ok(Date.now() - start < 20000);
 });
+
+test("reads the PDF from its own tab when the publisher refuses the extension", async () => {
+  assert.deepEqual((await run(["10.1234/own-page"])).statuses, ["downloaded"]);
+});

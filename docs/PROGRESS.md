@@ -60,3 +60,7 @@ Not tested yet:
 - Extension 0.1.4 in the real Edge with MyLOFT: three ACS papers (2018, 2019, 2026)
   downloaded in about 8 seconds each, and each file's title matches Crossref.
   ScienceDirect stopped at a human check on the article page, before any PDF was requested.
+- ScienceDirect: after the user completed its human check once, the PDF opened in the tab
+  but the extension's own request for it was refused. From 0.1.5 the extension then reads
+  it from the tab instead. `item.detail` in `data/state.json` records what each attempt
+  returned when a paper fails. No tool returns it.

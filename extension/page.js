@@ -45,3 +45,16 @@ export function inspectPage(doi) {
   const same = !pageDoi || clean(pageDoi) === doi || clean(pageDoi).startsWith(doi) || doi.startsWith(clean(pageDoi));
   return { isPdf: false, challenge, wrongArticle: !same, pdfUrl: found[0] ?? null };
 }
+
+// Runs inside a tab that shows a PDF.
+export async function readOpenPdf() {
+  const response = await fetch(location.href, { cache: "force-cache", credentials: "include" });
+  const blob = await response.blob();
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+  return { status: response.status, data };
+}

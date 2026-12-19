@@ -1,4 +1,4 @@
-import { inspectPage } from "./page.js";
+import { inspectPage, readOpenPdf } from "./page.js";
 
 const SERVER = "ws://127.0.0.1:47163";
 const PAGE_TIMEOUT = 45000;
@@ -77,7 +77,7 @@ async function fromArticlePage(tabId, doi) {
   const page = await waitForPage(tabId, doi, (p) => p.pdfUrl || p.wrongArticle);
   if (page.limit) return { status: "limit_reached" };
   if (!page.ok) return { status: "failed" };
-  if (page.isPdf) return { ...(await readPdf(page.url)), pdfRequested: true };
+  if (page.isPdf) return { ...(await readPdf(page.url, tabId)), pdfRequested: true };
   if (page.challenge) return { status: "needs_user" };
   if (page.wrongArticle) return { status: "wrong_article" };
   if (!page.pdfUrl) return { status: "no_pdf_found" };
@@ -94,7 +94,7 @@ async function openPdf(tabId, doi, pdfUrl) {
   let attachment;
   const onCreated = (item) => {
     if (!samePath(item.url, pdfUrl)) return;
-    attachment ??= item.url;
+    attachment ??= item.finalUrl || item.url;
     chrome.downloads.cancel(item.id).then(() => chrome.downloads.erase({ id: item.id })).catch(() => {});
   };
   chrome.downloads.onCreated.addListener(onCreated);
@@ -103,9 +103,9 @@ async function openPdf(tabId, doi, pdfUrl) {
     const page = await waitForPage(tabId, doi, () => attachment);
     if (page.limit) return { status: "limit_reached" };
     if (attachment) return readPdf(attachment);
-    if (page.isPdf) return readPdf(page.url);
+    if (page.isPdf) return readPdf(page.url, tabId);
     if (page.challenge) return { status: "needs_user" };
-    return { status: page.ok ? "no_access" : "failed" };
+    return { status: page.ok ? "no_access" : "failed", detail: "no PDF opened" };
   } finally {
     chrome.downloads.onCreated.removeListener(onCreated);
   }
@@ -138,9 +138,25 @@ async function waitForPage(tabId, doi, ready) {
 }
 
 /** Reads a PDF that has just been opened in a tab. Not chrome.downloads: the browser may ask where to save each file. */
-async function readPdf(url) {
-  const response = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT) });
-  const pdf = await response.blob();
-  if (!(await pdf.slice(0, 1024).text()).includes("%PDF-")) return { status: "no_access" };
-  return { status: "downloaded", pdf };
+async function readPdf(url, tabId) {
+  const tried = [];
+  const isPdf = async (source, response, blob) => {
+    tried.push(`${source} ${response.status} ${blob.type.slice(0, 40)} ${blob.size}`);
+    return (await blob.slice(0, 1024).text()).includes("%PDF-");
+  };
+  try {
+    const response = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT) });
+    const pdf = await response.blob();
+    if (await isPdf("extension", response, pdf)) return { status: "downloaded", pdf };
+  } catch (error) { tried.push(`extension ${error.name}`); }
+
+  // Some publishers refuse a second request from outside the page, so read it from the tab that shows it.
+  if (tabId !== undefined) {
+    try {
+      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: readOpenPdf });
+      const pdf = await (await fetch(result.data)).blob();
+      if (await isPdf("tab", result, pdf)) return { status: "downloaded", pdf };
+    } catch (error) { tried.push(`tab ${error.name}`); }
+  }
+  return { status: "no_access", detail: tried.join("; ") };
 }

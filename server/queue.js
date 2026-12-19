@@ -136,6 +136,8 @@ export class Queue {
         return;
       }
       item.status = OUTCOMES.has(result.status) ? result.status : "failed";
+      // For debugging. It stays in state.json and no tool returns it.
+      if (result.detail) item.detail = String(result.detail).slice(0, 300);
       if (item.status === "downloaded") item.status = await this.#keep(result.pdf, name, item.doi, job);
       await this.save();
 

@@ -42,12 +42,12 @@ export class Bridge {
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
       if (msg.type === "hello") {
-        this.extensionVersion = /^[\d.]{1,20}$/.test(msg.version) ? msg.version : "unknown";
         // Picks up extension updates on disk. Once only, in case the browser loaded it from another folder.
         if (this.expectedVersion && msg.version !== this.expectedVersion && !this.reloadSent && !this.pending.size) {
           this.reloadSent = true;
-          socket.send('{"type":"reload"}');
+          return socket.send('{"type":"reload"}');
         }
+        this.extensionVersion = /^[\d.]{1,20}$/.test(msg.version) ? msg.version : "unknown";
       }
       if (msg.type === "result") this.#settle(msg.id, msg);
     });
