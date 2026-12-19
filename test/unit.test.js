@@ -31,7 +31,7 @@ test("verifyDoi separates missing DOIs from failed lookups", async () => {
 });
 
 test("the bridge only accepts the companion extension", async () => {
-  const bridge = new Bridge({ port: 0, extensionOrigin: "chrome-extension://good" });
+  const bridge = new Bridge({ port: 0, extensionOrigins: ["chrome-extension://good", "chrome-extension://store"] });
   await bridge.listen();
   const url = `ws://127.0.0.1:${bridge.wss.address().port}`;
   const open = (origin) => new Promise((resolve) => {
@@ -41,7 +41,11 @@ test("the bridge only accepts the companion extension", async () => {
   });
   assert.equal(await open("https://evil.example"), false);
   assert.equal(await open(undefined), false);
+  assert.equal(await open("chrome-extension://other"), false);
   assert.equal(await open("chrome-extension://good"), true);
+  bridge.socket.terminate();
+  while (bridge.socket) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(await open("chrome-extension://store"), true);
 
   const first = bridge.socket;
   const answer = bridge.fetchPaper({ doi: "10.1/x" });

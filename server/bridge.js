@@ -1,9 +1,9 @@
 import { WebSocketServer } from "ws";
 
-/** WebSocket link to the companion extension. Only that extension's origin may connect. */
+/** WebSocket link to the companion extension. Only that extension's known origins may connect. */
 export class Bridge {
-  constructor({ port, extensionOrigin, expectedVersion }) {
-    Object.assign(this, { port, extensionOrigin, expectedVersion, wss: null, socket: null, extensionVersion: null });
+  constructor({ port, extensionOrigins, expectedVersion }) {
+    Object.assign(this, { port, extensionOrigins, expectedVersion, wss: null, socket: null, extensionVersion: null });
     this.pending = new Map();
     this.nextId = 1;
   }
@@ -18,7 +18,7 @@ export class Bridge {
         port: this.port,
         maxPayload: 200 * 1024 * 1024,
         // Browsers set Origin themselves, so a web page cannot pass this check.
-        verifyClient: ({ origin }) => origin === this.extensionOrigin,
+        verifyClient: ({ origin }) => this.extensionOrigins.includes(origin),
       });
       wss.once("listening", () => { this.wss = wss; resolve(); });
       wss.once("error", reject);

@@ -25,6 +25,9 @@ export const config = {
   // The extension always uses 47163. Only test/live.js sets another port, to stay away from the real browser.
   port: number("STACKS_PORT", 47163, 1024, 65535),
   expectedVersion: JSON.parse(fs.readFileSync(path.join(root, "extension/manifest.json"), "utf8")).version,
-  // Derived from the public key in extension/manifest.json, so it is the same on every install.
-  extensionOrigin: "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh",
+  // Each source signs the extension with its own key, so each has its own fixed ID.
+  extensionOrigins: [
+    "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh", // loaded from this repository, from the key in extension/manifest.json
+    "chrome-extension://ilibjhcmkeiomppaeofkigcjkkdjcijl", // Microsoft Edge Add-ons
+  ],
 };

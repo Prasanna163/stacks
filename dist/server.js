@@ -72946,8 +72946,8 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // server/bridge.js
 var Bridge = class {
-  constructor({ port, extensionOrigin, expectedVersion }) {
-    Object.assign(this, { port, extensionOrigin, expectedVersion, wss: null, socket: null, extensionVersion: null });
+  constructor({ port, extensionOrigins, expectedVersion }) {
+    Object.assign(this, { port, extensionOrigins, expectedVersion, wss: null, socket: null, extensionVersion: null });
     this.pending = /* @__PURE__ */ new Map();
     this.nextId = 1;
   }
@@ -72962,7 +72962,7 @@ var Bridge = class {
         port: this.port,
         maxPayload: 200 * 1024 * 1024,
         // Browsers set Origin themselves, so a web page cannot pass this check.
-        verifyClient: ({ origin }) => origin === this.extensionOrigin
+        verifyClient: ({ origin }) => this.extensionOrigins.includes(origin)
       });
       wss.once("listening", () => {
         this.wss = wss;
@@ -73059,8 +73059,13 @@ var config2 = {
   // The extension always uses 47163. Only test/live.js sets another port, to stay away from the real browser.
   port: number4("STACKS_PORT", 47163, 1024, 65535),
   expectedVersion: JSON.parse(fs.readFileSync(path.join(root, "extension/manifest.json"), "utf8")).version,
-  // Derived from the public key in extension/manifest.json, so it is the same on every install.
-  extensionOrigin: "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh"
+  // Each source signs the extension with its own key, so each has its own fixed ID.
+  extensionOrigins: [
+    "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh",
+    // loaded from this repository, from the key in extension/manifest.json
+    "chrome-extension://ilibjhcmkeiomppaeofkigcjkkdjcijl"
+    // Microsoft Edge Add-ons
+  ]
 };
 
 // server/doi.js
