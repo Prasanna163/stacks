@@ -83,12 +83,12 @@ tool("check_setup", "Check that the user's browser extension is connected. Can t
   return {
     extension_connected: connected,
     extension_version: bridge.extensionVersion,
-    papers_folder: config.papersDir, remaining_today: queue.remainingToday(), seconds_between_papers: config.delayMs / 1000,
+    papers_folder: config.papersDir, remaining_today: queue.remainingToday(), seconds_between_papers_per_publisher: config.delayMs / 1000,
   };
 });
 
 tool("download_papers",
-  "Download papers to keep, by DOI through the user's own signed-in browser, one at a time. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
+  "Download papers to keep, by DOI through the user's own signed-in browser, up to three publishers at once. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
   { dois: doiList },
   ({ dois }) => begin(dois, false));
 
@@ -112,7 +112,7 @@ tool("close_papers", "Delete papers opened with open_papers. Without dois, delet
   { dois: doiList.optional() },
   async ({ dois }) => ({ deleted: await reading.close(dois?.map(normalizeDoi)), still_open: reading.size }));
 
-tool("get_progress", "Status of a download job. Papers take about half a minute each, so do not poll rapidly.", jobId, ({ job_id }) => report(queue.find(job_id)));
+tool("get_progress", "Status of a download job. Papers take about 10 seconds each, so do not poll rapidly.", jobId, ({ job_id }) => report(queue.find(job_id)));
 
 tool("resume_job", "Resume a paused job after the reason for the pause is resolved.", jobId, async ({ job_id }) => {
   if (!(await bridge.waitForExtension(CONNECT_WAIT_MS))) throw new Error("The browser extension is not connected.");

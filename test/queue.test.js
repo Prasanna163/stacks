@@ -17,7 +17,7 @@ async function setup(respond, options = {}) {
   const bridge = {
     async fetchPaper(request) {
       requests.push(request.doi);
-      const body = respond(request.doi, requests.length);
+      const body = await respond(request.doi, requests.length);
       if (typeof body !== "string") return body;
       return { status: "downloaded", pdf: Buffer.from(body), pdfRequested: true };
     },
@@ -69,6 +69,33 @@ for (const reason of ["needs_user", "limit_reached", "browser_disconnected"]) {
   });
 }
 
+test("publishers run side by side, but each one gets a single paper at a time", async () => {
+  const busy = new Set();
+  let most = 0;
+  const { queue, requests } = await setup(async (doi) => {
+    const prefix = doi.split("/")[0];
+    assert.ok(!busy.has(prefix), "two papers from one publisher at once");
+    busy.add(prefix);
+    most = Math.max(most, busy.size);
+    await new Promise((r) => setTimeout(r, 30));
+    busy.delete(prefix);
+    return "%PDF-1.7";
+  }, { maxPerDay: 7 });
+  const job = await queue.start([1, 2, 3, 4].flatMap((p) => [`10.100${p}/a`, `10.100${p}/b`]));
+  await queue.worker;
+  assert.equal(most, 3);
+  assert.equal(requests.length, 7, "the daily cap must hold with downloads in flight");
+  assert.equal(job.reason, "daily_cap");
+});
+
+test("a human check at one publisher does not hold up the others", async () => {
+  const { queue } = await setup((doi) => (doi.startsWith("10.1001") ? { status: "needs_user" } : "%PDF-1.7"));
+  const job = await queue.start(["10.1001/a", "10.1001/b", "10.1002/a", "10.1002/b"]);
+  await queue.worker;
+  assert.deepEqual(statuses(job), ["queued", "queued", "downloaded", "downloaded"]);
+  assert.equal(job.reason, "needs_user");
+});
+
 test("saves that overlap do not collide", async () => {
   const { queue } = await setup(() => "%PDF-1.7");
   await Promise.all(Array.from({ length: 20 }, () => queue.save()));
@@ -85,7 +112,7 @@ test("three failures in a row pause the job", async () => {
 test("cancel interrupts the wait between papers", async () => {
   const { queue, requests } = await setup(() => "%PDF-1.7", { delayMs: 60000 });
   const job = await queue.start(["10.1234/a", "10.1234/b"]);
-  while (!queue.wake) await new Promise((r) => setTimeout(r, 5));
+  while (queue.state.usedToday === 0) await new Promise((r) => setTimeout(r, 5));
   await queue.cancel();
   await queue.worker;
   assert.deepEqual(statuses(job), ["downloaded", "cancelled"]);

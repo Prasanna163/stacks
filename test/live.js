@@ -16,7 +16,7 @@ const PORT = 48000 + (process.pid % 1000);
 const client = new Client({ name: "live-check", version: "1" });
 await client.connect(new StdioClientTransport({
   command: process.execPath, args: [path.join(root, "server/index.js")],
-  env: { ...process.env, PAPERS_DIR: path.join(dir, "papers"), BPD_DATA_DIR: path.join(dir, "data"), DELAY_SECONDS: "10", BPD_PORT: String(PORT) },
+  env: { ...process.env, PAPERS_DIR: path.join(dir, "papers"), BPD_DATA_DIR: path.join(dir, "data"), BPD_PORT: String(PORT) },
 }));
 const call = async (name, args = {}) => (await client.callTool({ name, arguments: args })).content[0].text;
 const ext = path.join(dir, "extension");

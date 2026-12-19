@@ -69,3 +69,10 @@ Not tested yet:
 
 Still untested on live pages: Wiley, Taylor & Francis, SAGE, Science, IEEE. Also not
 confirmed: that the institute's own counter in MyLOFT goes up by one per paper.
+
+## 2026-12-19: speed
+
+- The user needs it faster than by hand. Of 164 seconds for six papers, 100 were pauses.
+  Now up to three publishers run side by side (grouped by DOI prefix), and the pause is 5
+  seconds per publisher instead of 20 overall.
+- A human check at one publisher no longer stops the others.

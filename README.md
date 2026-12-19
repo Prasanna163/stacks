@@ -23,7 +23,8 @@ Publisher licences and library policies often forbid automated or bulk downloadi
 a publisher can cut off a whole institute for it. Check your library's policy first, and
 keep batches small. The tool:
 
-- opens one paper at a time, with a fixed pause in between
+- downloads from at most three publishers at once, and from each one a single paper at a
+  time with a fixed pause in between
 - has a daily cap that only you can change
 - opens every PDF in a tab, so MyLOFT counts it and its daily limit still applies
 - stops at MyLOFT's limit page or a CAPTCHA, and does not try to get around either
@@ -54,7 +55,7 @@ Set these as environment variables in the MCP client's config. No tool can chang
 | --- | --- | --- |
 | `PAPERS_DIR` | `papers` in this folder | Where papers are saved |
 | `MAX_PER_DAY` | 40 | PDFs requested per day (at most 200) |
-| `DELAY_SECONDS` | 20 | Pause between papers (at least 10) |
+| `DELAY_SECONDS` | 5 | Pause between papers from the same publisher (at least 3) |
 
 ## Statuses
 
