@@ -76,3 +76,5 @@ confirmed: that the institute's own counter in MyLOFT goes up by one per paper.
   Now up to three publishers run side by side (grouped by DOI prefix), and the pause is 5
   seconds per publisher instead of 20 overall.
 - A human check at one publisher no longer stops the others.
+- The user asked for real parallel downloads, so each publisher now gets up to three papers
+  at once. The first paper goes alone to catch a human check or a missing login.

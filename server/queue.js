@@ -10,12 +10,13 @@ const OUTCOMES = new Set(["downloaded", "no_pdf_found", "no_access", "wrong_arti
 const PAUSES = new Set(["needs_user", "limit_reached", "browser_disconnected"]);
 const FAILURES_BEFORE_PAUSE = 3;
 const PUBLISHERS_AT_ONCE = 3;
+const PAPERS_AT_ONCE = 3; // per publisher
 
 const today = () => new Date().toLocaleDateString("en-CA");
 
 export class Queue {
   constructor({ bridge, config, reading, verify = verifyDoi, resolver = "https://doi.org/" }) {
-    Object.assign(this, { bridge, config, reading, verify, resolver, worker: null, stop: null, inFlight: 0 });
+    Object.assign(this, { bridge, config, reading, verify, resolver, worker: null, stop: null, inFlight: 0, checking: Promise.resolve() });
     this.state = { day: today(), usedToday: 0, files: {}, jobs: [] };
   }
 
@@ -102,7 +103,7 @@ export class Queue {
       .finally(() => { this.worker = null; });
   }
 
-  /** Publishers run side by side, but each one gets its papers one at a time with a pause in between. */
+  /** Publishers run side by side. */
   async #work(job) {
     await this.save();
     const lanes = new Map();
@@ -122,30 +123,40 @@ export class Queue {
     Object.assign(job, reason ? { state: "paused", reason } : { state: "finished" });
   }
 
-  /** Returns the reason if this publisher had to stop early. Sets the job to paused if all of them must stop. */
+  /** Returns the reason if this publisher had to stop early. */
   async #lane(job, items) {
+    const lane = { items: [...items], failuresInRow: 0, reason: undefined };
+    // The first paper goes alone, so a human check or a missing login shows up once and not in three tabs.
+    await this.#download(job, lane, 1);
+    await Promise.all(Array.from({ length: PAPERS_AT_ONCE }, () => this.#download(job, lane)));
+    return lane.reason;
+  }
+
+  async #download(job, lane, limit = Infinity) {
     const pauseAll = (reason) => {
       if (job.state !== "running") return;
       Object.assign(job, { state: "paused", reason });
       this.stop.abort();
     };
-    let failuresInRow = 0;
-    let visited = false;
-    for (const item of items) {
+    const stopped = () => lane.reason || job.state !== "running";
+    let visited = 0;
+    while (lane.items.length && visited < limit && !stopped()) {
+      const item = lane.items.shift();
       const known = this.state.files[item.doi];
       if (known && existsSync(path.join(this.config.papersDir, known))) {
         if (job.temporary) await this.reading.add(item.doi, await fs.readFile(path.join(this.config.papersDir, known)));
         item.status = job.temporary ? "open" : "already_have";
         continue;
       }
-      const check = await this.verify(item.doi);
-      if (job.state !== "running") return;
+      // Crossref rejects parallel lookups, so they queue up here.
+      const check = await (this.checking = this.checking.then(() => this.verify(item.doi)));
+      if (stopped()) return;
       if (check !== "ok") { item.status = check; continue; }
       if (visited) await sleep(this.config.delayMs, null, { signal: this.stop.signal }).catch(() => {});
-      if (job.state !== "running") return;
+      if (stopped()) return;
       if (this.remainingToday() <= this.inFlight) return pauseAll("daily_cap");
 
-      visited = true;
+      visited += 1;
       item.status = "downloading";
       this.inFlight += 1;
       await this.save();
@@ -159,17 +170,18 @@ export class Queue {
       if (PAUSES.has(result.status)) {
         item.status = job.state === "cancelled" ? "cancelled" : "queued";
         // Only this publisher is asking for a human check, so the others can carry on.
-        return result.status === "needs_user" ? result.status : pauseAll(result.status);
+        if (result.status === "needs_user") lane.reason = result.status;
+        else pauseAll(result.status);
+        return;
       }
       item.status = OUTCOMES.has(result.status) ? result.status : "failed";
       // For debugging. It stays in state.json and no tool returns it.
       if (result.detail) item.detail = String(result.detail).slice(0, 300);
       if (item.status === "downloaded") item.status = await this.#keep(result.pdf, fileNameFor(item.doi), item.doi, job);
       await this.save();
-      if (job.state !== "running") return;
 
-      failuresInRow = ["downloaded", "open"].includes(item.status) ? 0 : failuresInRow + 1;
-      if (failuresInRow >= FAILURES_BEFORE_PAUSE && item !== items.at(-1)) return "repeated_failures";
+      lane.failuresInRow = ["downloaded", "open"].includes(item.status) ? 0 : lane.failuresInRow + 1;
+      if (lane.failuresInRow >= FAILURES_BEFORE_PAUSE && lane.items.length) lane.reason ??= "repeated_failures";
     }
   }
 

@@ -83,12 +83,12 @@ tool("check_setup", "Check that the user's browser extension is connected. Can t
   return {
     extension_connected: connected,
     extension_version: bridge.extensionVersion,
-    papers_folder: config.papersDir, remaining_today: queue.remainingToday(), seconds_between_papers_per_publisher: config.delayMs / 1000,
+    papers_folder: config.papersDir, remaining_today: queue.remainingToday(), pause_seconds: config.delayMs / 1000,
   };
 });
 
 tool("download_papers",
-  "Download papers to keep, by DOI through the user's own signed-in browser, up to three publishers at once. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
+  "Download papers to keep, by DOI through the user's own signed-in browser, several at once. Runs in the background: use get_progress to follow it. Use only DOIs from the user or a verified source. Each DOI is checked against Crossref or doi.org first.",
   { dois: doiList },
   ({ dois }) => begin(dois, false));
 

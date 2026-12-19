@@ -69,23 +69,45 @@ for (const reason of ["needs_user", "limit_reached", "browser_disconnected"]) {
   });
 }
 
-test("publishers run side by side, but each one gets a single paper at a time", async () => {
-  const busy = new Set();
-  let most = 0;
+test("papers run in parallel, within the limits per publisher and per day", async () => {
+  const busy = {};
+  const most = {};
+  const firstAlone = {};
+  let total = 0;
+  let mostInTotal = 0;
   const { queue, requests } = await setup(async (doi) => {
     const prefix = doi.split("/")[0];
-    assert.ok(!busy.has(prefix), "two papers from one publisher at once");
-    busy.add(prefix);
-    most = Math.max(most, busy.size);
+    busy[prefix] = (busy[prefix] ?? 0) + 1;
+    most[prefix] = Math.max(most[prefix] ?? 0, busy[prefix]);
+    mostInTotal = Math.max(mostInTotal, ++total);
     await new Promise((r) => setTimeout(r, 30));
-    busy.delete(prefix);
+    firstAlone[prefix] ??= busy[prefix] === 1;
+    busy[prefix]--;
+    total--;
     return "%PDF-1.7";
-  }, { maxPerDay: 7 });
-  const job = await queue.start([1, 2, 3, 4].flatMap((p) => [`10.100${p}/a`, `10.100${p}/b`]));
+  }, { maxPerDay: 17 });
+  const job = await queue.start([1, 2, 3].flatMap((p) => Array.from({ length: 6 }, (_, i) => `10.100${p}/${i}`)));
   await queue.worker;
-  assert.equal(most, 3);
-  assert.equal(requests.length, 7, "the daily cap must hold with downloads in flight");
+  assert.deepEqual(Object.values(most), [3, 3, 3]);
+  assert.deepEqual(Object.values(firstAlone), [true, true, true]);
+  assert.ok(mostInTotal > 3);
+  assert.equal(requests.length, 17, "the daily cap must hold with downloads in flight");
   assert.equal(job.reason, "daily_cap");
+  assert.equal(statuses(job).filter((s) => s === "downloaded").length, 17);
+});
+
+test("Crossref lookups never overlap", async () => {
+  const { queue } = await setup(() => "%PDF-1.7");
+  let running = 0;
+  queue.verify = async () => {
+    assert.equal(++running, 1);
+    await new Promise((r) => setTimeout(r, 5));
+    running--;
+    return "ok";
+  };
+  const job = await queue.start(["10.1001/a", "10.1001/b", "10.1001/c", "10.1002/a", "10.1003/a"]);
+  await queue.worker;
+  assert.equal(job.state, "finished");
 });
 
 test("a human check at one publisher does not hold up the others", async () => {
@@ -103,10 +125,11 @@ test("saves that overlap do not collide", async () => {
 
 test("three failures in a row pause the job", async () => {
   const { queue, requests } = await setup(() => ({ status: "no_access", pdfRequested: true }));
-  const job = await queue.start(["10.1234/a", "10.1234/b", "10.1234/c", "10.1234/d"]);
+  const job = await queue.start(Array.from({ length: 12 }, (_, i) => `10.1234/${i}`));
   await queue.worker;
   assert.equal(job.reason, "repeated_failures");
-  assert.equal(requests.length, 3);
+  assert.ok(requests.length <= 5, `${requests.length} papers were tried`);
+  assert.ok(statuses(job).includes("queued"));
 });
 
 test("cancel interrupts the wait between papers", async () => {
