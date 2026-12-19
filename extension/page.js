@@ -31,8 +31,8 @@ export function inspectPage(doi) {
   if (hasArticle || !challenge) {
     const ieee = on("ieeexplore.ieee.org") && location.pathname.match(/\/document\/(\d+)/);
     if (on("sciencedirect.com")) document.querySelectorAll('a[href*="/pdfft"]').forEach((a, i) => i === 0 && add(a.href));
-    else if (on("onlinelibrary.wiley.com")) add(`/doi/pdfdirect/${path}?download=true`);
-    else if (["pubs.acs.org", "tandfonline.com", "journals.sagepub.com", "science.org"].some(on)) add(`/doi/pdf/${path}?download=true`);
+    else if (on("onlinelibrary.wiley.com")) add(`/doi/pdfdirect/${path}`);
+    else if (["pubs.acs.org", "tandfonline.com", "journals.sagepub.com", "science.org"].some(on)) add(`/doi/pdf/${path}`);
     else if (ieee) add(`/stampPDF/getPDF.jsp?tp=&arnumber=${ieee[1]}`);
     if (meta("citation_pdf_url")) add(meta("citation_pdf_url"));
     if (!found.length) {

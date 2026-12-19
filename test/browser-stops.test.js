@@ -19,3 +19,9 @@ test("pauses when MyLOFT shows its limit page, at the article or at the PDF", as
 test("follows MyLOFT to rewritten addresses", async () => {
   assert.deepEqual((await run(["10.1234/rewrite"])).statuses, ["downloaded"]);
 });
+
+test("does not wait for a page that never finishes loading", async () => {
+  const start = Date.now();
+  assert.deepEqual((await run(["10.1234/endless"])).statuses, ["downloaded"]);
+  assert.ok(Date.now() - start < 20000);
+});

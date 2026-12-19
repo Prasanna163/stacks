@@ -13,10 +13,10 @@ export class ReadingRoom {
 
   get size() { return this.open.size; }
 
-  async add(doi, source) {
+  async add(doi, pdf) {
     await fs.mkdir(this.dir, { recursive: true });
     const file = path.join(this.dir, fileNameFor(doi));
-    await fs.copyFile(source, file);
+    await fs.writeFile(file, pdf);
     clearTimeout(this.open.get(doi)?.timer);
     const timer = setTimeout(() => this.close([doi]).catch(() => {}), this.minutes * 60000).unref();
     this.open.set(doi, { file, timer });

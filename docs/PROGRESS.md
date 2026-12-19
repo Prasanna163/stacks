@@ -51,3 +51,9 @@ Not tested yet:
 - MyLOFT has two modes. `SQUID` uses a browser proxy. `REWRITE` moves the tab to
   `www-example-com.<institute host>` and sets no proxy, so "no proxy active" does not mean
   signed out. The extension (0.1.1) now recognises publishers at rewritten addresses.
+- First real run: DOIs check out, but Edge's "ask where to save" prompt held the download.
+  The extension now opens the PDF in a tab (MyLOFT counts it), reads it itself and sends it
+  to the server, so no download prompt appears and nothing touches the Downloads folder.
+- The extension no longer waits for pages to finish loading, and reloads itself once when
+  its files on disk are newer (from 0.1.3 on).
+- Removed: the proxy hint (misleading, and needed a permission), `index.csv`, `READ_MINUTES`.

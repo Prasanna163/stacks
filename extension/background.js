@@ -14,12 +14,6 @@ let socket = null;
 
 // --- Link to the local MCP server ---
 
-async function proxyActive() {
-  // Not levelOfControl: it says "controllable" when MyLOFT was installed before this extension.
-  const { value } = await chrome.proxy.settings.get({});
-  return value.mode === "pac_script" || value.mode === "fixed_servers";
-}
-
 function badge(text, title) {
   chrome.action.setBadgeText({ text });
   chrome.action.setTitle({ title: `Bulk Paper Downloader: ${title}` });
@@ -30,15 +24,12 @@ function connect() {
   const ws = new WebSocket(SERVER);
   socket = ws;
   let heartbeat;
-  const send = async (type) => {
-    const active = await proxyActive();
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, proxyActive: active, version: chrome.runtime.getManifest().version }));
-  };
+  const hello = () => ws.send(JSON.stringify({ type: "hello", version: chrome.runtime.getManifest().version }));
   ws.onopen = () => {
     badge("on", "connected");
-    send("hello");
+    hello();
     // Traffic at least every 30 seconds also keeps this service worker alive.
-    heartbeat = setInterval(() => send("ping"), 20000);
+    heartbeat = setInterval(hello, 20000);
   };
   ws.onclose = () => {
     clearInterval(heartbeat);
@@ -47,11 +38,14 @@ function connect() {
   };
   ws.onmessage = async ({ data }) => {
     const msg = JSON.parse(data);
+    if (msg.type === "reload") return chrome.runtime.reload();
     if (msg.type !== "fetch") return;
     let result;
     try { result = await fetchPaper(msg); } catch { result = { status: "failed", pdfRequested: true }; }
-    // Only a status and the saved file's path leave the browser.
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "result", id: msg.id, ...result }));
+    if (ws.readyState !== WebSocket.OPEN) return;
+    // Only a status or the PDF itself leaves the browser, and only to the local server.
+    if (result.pdf) ws.send(new Blob([Uint32Array.of(msg.id), result.pdf]));
+    else ws.send(JSON.stringify({ type: "result", id: msg.id, ...result }));
   };
 }
 
@@ -63,11 +57,11 @@ connect();
 
 // --- Downloading one paper ---
 
-async function fetchPaper({ doi, url, filename }) {
+async function fetchPaper({ doi, url }) {
   const tab = await chrome.tabs.create({ url, active: false });
   let keepTab = false;
   try {
-    const result = await fromArticlePage(tab.id, doi, filename);
+    const result = await fromArticlePage(tab.id, doi);
     keepTab = result.status === "needs_user";
     if (keepTab) {
       badge("!", "a page needs your attention");
@@ -79,39 +73,37 @@ async function fetchPaper({ doi, url, filename }) {
   }
 }
 
-async function fromArticlePage(tabId, doi, filename) {
-  let page = await settledPage(tabId, doi);
-  // Some publishers add the PDF link with a script after the page has loaded.
-  for (let i = 0; i < 5 && page.ok && !page.isPdf && !page.challenge && !page.pdfUrl; i++) {
-    await sleep(2000);
-    page = await settledPage(tabId, doi);
-  }
+async function fromArticlePage(tabId, doi) {
+  const page = await waitForPage(tabId, doi, (p) => p.pdfUrl || p.wrongArticle);
   if (page.limit) return { status: "limit_reached" };
   if (!page.ok) return { status: "failed" };
-  if (page.isPdf) return save(page.url, filename);
+  if (page.isPdf) return { ...(await readPdf(page.url)), pdfRequested: true };
   if (page.challenge) return { status: "needs_user" };
   if (page.wrongArticle) return { status: "wrong_article" };
   if (!page.pdfUrl) return { status: "no_pdf_found" };
-  return { ...(await openPdf(tabId, doi, page.pdfUrl, filename)), pdfRequested: true };
+  return { ...(await openPdf(tabId, doi, page.pdfUrl)), pdfRequested: true };
 }
 
 /**
  * Opens the PDF in the tab first, as a person would. MyLOFT counts PDFs and enforces the
- * institute's daily limit on page loads only. It cannot see requests made by chrome.downloads,
- * so downloading the link directly would slip past that limit.
+ * institute's daily limit on page loads only. It cannot see requests made by this extension,
+ * so fetching the link without opening it would slip past that limit.
  */
-async function openPdf(tabId, doi, pdfUrl, filename) {
-  // Some publishers send the PDF as an attachment, so opening the link starts a download by itself.
+async function openPdf(tabId, doi, pdfUrl) {
+  // Some publishers send the PDF as an attachment, so opening the link starts a browser download. Stop that one.
   let attachment;
-  const onCreated = (item) => { if (samePath(item.url, pdfUrl)) attachment ??= item.id; };
+  const onCreated = (item) => {
+    if (!samePath(item.url, pdfUrl)) return;
+    attachment ??= item.url;
+    chrome.downloads.cancel(item.id).then(() => chrome.downloads.erase({ id: item.id })).catch(() => {});
+  };
   chrome.downloads.onCreated.addListener(onCreated);
   try {
     await chrome.tabs.update(tabId, { url: pdfUrl });
-    await sleep(1000);
-    const page = await settledPage(tabId, doi, () => attachment !== undefined);
+    const page = await waitForPage(tabId, doi, () => attachment);
     if (page.limit) return { status: "limit_reached" };
-    if (attachment !== undefined) return finished(attachment);
-    if (page.isPdf) return save(page.url, filename);
+    if (attachment) return readPdf(attachment);
+    if (page.isPdf) return readPdf(page.url);
     if (page.challenge) return { status: "needs_user" };
     return { status: page.ok ? "no_access" : "failed" };
   } finally {
@@ -119,43 +111,36 @@ async function openPdf(tabId, doi, pdfUrl, filename) {
   }
 }
 
-/** Waits until the tab has stopped loading and redirecting, then inspects it. */
-async function settledPage(tabId, doi, stopEarly = () => false) {
+/**
+ * Inspects the tab until it has what is needed. Publisher pages may keep loading trackers for
+ * minutes, so a finished load is not required. A page with nothing useful gets 10 quiet seconds
+ * to change, and a human check gets 15 seconds to pass by itself.
+ */
+async function waitForPage(tabId, doi, ready) {
   const end = Date.now() + PAGE_TIMEOUT;
-  let last = "";
-  let stableSince = Date.now();
-  let tab;
+  let url, quietSince, challengeSince;
+  let page = { ok: false };
   while (Date.now() < end) {
-    if (tab && stopEarly()) break;
-    tab = await chrome.tabs.get(tabId);
-    if (tab.url !== last || tab.status !== "complete") {
-      last = tab.url;
-      stableSince = Date.now();
-    } else if (Date.now() - stableSince > 1500) break;
-    await sleep(250);
+    const tab = await chrome.tabs.get(tabId);
+    if (/^(chrome-)?extension:/.test(tab.url)) return { ok: false, limit: tab.url.includes("pdf-limit-exhausted") };
+    const now = Date.now();
+    if (tab.url !== url || tab.status !== "complete") [url, quietSince] = [tab.url, now];
+    const result = await chrome.scripting
+      .executeScript({ target: { tabId }, func: inspectPage, args: [doi], injectImmediately: true })
+      .then(([r]) => r?.result, () => null);
+    page = { ok: Boolean(result), url: tab.url, ...result };
+    if (page.isPdf || ready(page)) return page;
+    challengeSince = page.challenge ? challengeSince ?? now : undefined;
+    if (page.challenge ? now - challengeSince > 15000 : now - quietSince > 10000) return page;
+    await sleep(500);
   }
-  if (/^(chrome-)?extension:/.test(tab.url)) return { ok: false, limit: tab.url.includes("pdf-limit-exhausted") };
-  try {
-    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: inspectPage, args: [doi] });
-    return { ok: Boolean(result), url: tab.url, ...result };
-  } catch {
-    return { ok: false };
-  }
+  return page;
 }
 
-/** Saves a PDF that is already open in a tab. */
-async function save(url, filename) {
-  return finished(await chrome.downloads.download({ url, filename: `bulk-paper-downloader/${filename}`, conflictAction: "uniquify", saveAs: false }));
-}
-
-async function finished(id) {
-  const end = Date.now() + DOWNLOAD_TIMEOUT;
-  let item;
-  do {
-    await sleep(300);
-    [item] = await chrome.downloads.search({ id });
-  } while (item?.state === "in_progress" && Date.now() < end);
-  if (item?.state === "in_progress") await chrome.downloads.cancel(id);
-  if (item?.state !== "complete") return { status: "failed", pdfRequested: true };
-  return { status: "downloaded", file: item.filename, pdfRequested: true };
+/** Reads a PDF that has just been opened in a tab. Not chrome.downloads: the browser may ask where to save each file. */
+async function readPdf(url) {
+  const response = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT) });
+  const pdf = await response.blob();
+  if (!(await pdf.slice(0, 1024).text()).includes("%PDF-")) return { status: "no_access" };
+  return { status: "downloaded", pdf };
 }

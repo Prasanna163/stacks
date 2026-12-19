@@ -10,7 +10,6 @@ const PAUSES = new Set(["needs_user", "limit_reached", "browser_disconnected"]);
 const FAILURES_BEFORE_PAUSE = 3;
 
 const today = () => new Date().toLocaleDateString("en-CA");
-const csv = (s) => `"${String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
 
 export class Queue {
   constructor({ bridge, config, reading, verify = verifyDoi, resolver = "https://doi.org/" }) {
@@ -110,13 +109,13 @@ export class Queue {
 
       const known = this.state.files[item.doi];
       if (known && existsSync(path.join(this.config.papersDir, known))) {
-        if (job.temporary) await this.reading.add(item.doi, path.join(this.config.papersDir, known));
+        if (job.temporary) await this.reading.add(item.doi, await fs.readFile(path.join(this.config.papersDir, known)));
         item.status = job.temporary ? "open" : "already_have";
         continue;
       }
       const check = await this.verify(item.doi);
       if (job.state !== "running") return;
-      if (check.status !== "ok") { item.status = check.status; continue; }
+      if (check !== "ok") { item.status = check; continue; }
       if (this.remainingToday() === 0) return pause("daily_cap");
       if (visited) await this.#sleep(this.config.delayMs);
       if (job.state !== "running") return;
@@ -125,7 +124,7 @@ export class Queue {
       item.status = "downloading";
       await this.save();
       const name = fileNameFor(item.doi);
-      const result = await this.bridge.fetchPaper({ doi: item.doi, url: this.resolver + doiPath(item.doi), filename: name });
+      const result = await this.bridge.fetchPaper({ doi: item.doi, url: this.resolver + doiPath(item.doi) });
       if (result.pdfRequested) {
         this.remainingToday();
         this.state.usedToday += 1;
@@ -137,7 +136,7 @@ export class Queue {
         return;
       }
       item.status = OUTCOMES.has(result.status) ? result.status : "failed";
-      if (item.status === "downloaded") item.status = await this.#keep(result.file, name, item.doi, check.title, job);
+      if (item.status === "downloaded") item.status = await this.#keep(result.pdf, name, item.doi, job);
       await this.save();
 
       failuresInRow = ["downloaded", "open"].includes(item.status) ? 0 : failuresInRow + 1;
@@ -148,28 +147,19 @@ export class Queue {
     if (job.state === "running") job.state = "finished";
   }
 
-  /** Moves a finished download into the papers folder or the reading room, if it really is a PDF. */
-  async #keep(file, name, doi, title, job) {
+  /** Puts a paper in the papers folder or the reading room, if it really is a PDF. */
+  async #keep(pdf, name, doi, job) {
+    if (!pdf?.subarray(0, 1024).includes("%PDF-")) return "no_access";
+    // A job cancelled during this download leaves nothing behind.
+    if (job.state !== "running") return "cancelled";
     try {
-      if (typeof file !== "string") return "failed";
-      const handle = await fs.open(file);
-      const { buffer, bytesRead } = await handle.read(Buffer.alloc(1024), 0, 1024, 0).finally(() => handle.close());
-      if (!buffer.subarray(0, bytesRead).includes("%PDF-")) return "no_access";
       if (job.temporary) {
-        // A job cancelled during this download leaves nothing behind.
-        if (job.state === "running") await this.reading.add(doi, file);
-        await fs.unlink(file);
-        return job.state === "running" ? "open" : "cancelled";
+        await this.reading.add(doi, pdf);
+        return "open";
       }
       await fs.mkdir(this.config.papersDir, { recursive: true });
-      const target = path.join(this.config.papersDir, name);
-      // Copy then delete, because the browser's download folder may be on another drive.
-      await fs.copyFile(file, target);
-      await fs.unlink(file);
+      await fs.writeFile(path.join(this.config.papersDir, name), pdf);
       this.state.files[doi] = name;
-      const index = path.join(this.config.papersDir, "index.csv");
-      if (!existsSync(index)) await fs.writeFile(index, "doi,title,file,downloaded\n");
-      await fs.appendFile(index, [doi, title, name, new Date().toISOString()].map(csv).join(",") + "\n");
       return "downloaded";
     } catch {
       return "failed";

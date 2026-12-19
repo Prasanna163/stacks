@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,11 +17,11 @@ export const config = {
   papersDir: path.resolve(process.env.PAPERS_DIR ?? path.join(root, "papers")),
   stateFile: path.join(dataDir, "state.json"),
   readingDir: path.join(dataDir, "reading"),
-  readMinutes: number("READ_MINUTES", 120, 5, 1440),
   maxPerDay: number("MAX_PER_DAY", 40, 1, 200),
   delayMs: number("DELAY_SECONDS", 20, 10, 3600) * 1000,
   // The extension always uses 47163. Only test/live.js sets another port, to stay away from the real browser.
   port: number("BPD_PORT", 47163, 1024, 65535),
+  expectedVersion: JSON.parse(fs.readFileSync(path.join(root, "extension/manifest.json"), "utf8")).version,
   // Derived from the public key in extension/manifest.json, so it is the same on every install.
   extensionOrigin: "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh",
 };

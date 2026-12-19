@@ -23,11 +23,11 @@ test("file names are safe and stay distinct", () => {
 test("verifyDoi separates missing DOIs from failed lookups", async () => {
   const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
   const via = (...replies) => verifyDoi("10.1/x", async () => replies.shift() ?? assert.fail("extra request"));
-  assert.deepEqual(await via(reply(200, { message: { title: ["T"] } })), { status: "ok", title: "T" });
-  assert.deepEqual(await via(reply(404), reply(200, { responseCode: 1 })), { status: "ok", title: "" });
-  assert.deepEqual(await via(reply(404), reply(404, { responseCode: 100 })), { status: "doi_not_found" });
-  assert.deepEqual(await via(reply(503)), { status: "doi_check_failed" });
-  assert.deepEqual(await verifyDoi("10.1/x", async () => { throw new Error("offline"); }), { status: "doi_check_failed" });
+  assert.deepEqual(await via(reply(200)), "ok");
+  assert.deepEqual(await via(reply(404), reply(200, { responseCode: 1 })), "ok");
+  assert.deepEqual(await via(reply(404), reply(404, { responseCode: 100 })), "doi_not_found");
+  assert.deepEqual(await via(reply(503)), "doi_check_failed");
+  assert.deepEqual(await verifyDoi("10.1/x", async () => { throw new Error("offline"); }), "doi_check_failed");
 });
 
 test("the bridge only accepts the companion extension", async () => {

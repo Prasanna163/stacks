@@ -19,14 +19,12 @@ async function setup(respond, options = {}) {
       requests.push(request.doi);
       const body = respond(request.doi, requests.length);
       if (typeof body !== "string") return body;
-      const file = path.join(dir, "download.pdf");
-      await fs.writeFile(file, body);
-      return { status: "downloaded", file, pdfRequested: true };
+      return { status: "downloaded", pdf: Buffer.from(body), pdfRequested: true };
     },
   };
   const reading = new ReadingRoom({ dir: path.join(dir, "data/reading"), minutes: 5 });
-  const make = () => new Queue({ bridge, config, reading, verify: async (doi) => ({ status: doi.includes("fake") ? "doi_not_found" : "ok", title: "=A title" }) });
-  return { queue: make(), make, config, requests, reading, dir };
+  const make = () => new Queue({ bridge, config, reading, verify: async (doi) => (doi.includes("fake") ? "doi_not_found" : "ok") });
+  return { queue: make(), make, config, requests, reading };
 }
 const statuses = (job) => job.items.map((i) => i.status);
 
@@ -36,8 +34,7 @@ test("downloads, skips duplicates and bad DOIs, and checks the file is a PDF", a
   await queue.worker;
   assert.deepEqual(statuses(job), ["downloaded", "invalid_doi", "doi_not_found", "no_access"]);
   assert.equal(job.state, "finished");
-  assert.deepEqual(await fs.readdir(config.papersDir), ["10.1234_a.pdf", "index.csv"]);
-  assert.match(await fs.readFile(path.join(config.papersDir, "index.csv"), "utf8"), /"10\.1234\/a","'=A title"/);
+  assert.deepEqual(await fs.readdir(config.papersDir), ["10.1234_a.pdf"]);
   const again = await queue.start(["10.1234/a"]);
   await queue.worker;
   assert.deepEqual(statuses(again), ["already_have"]);
@@ -111,7 +108,7 @@ function pdf(...lines) {
 }
 
 test("temporary papers can be read, then leave nothing on disk", async () => {
-  const { queue, config, reading, dir } = await setup(() => pdf("First page", "Second page"));
+  const { queue, config, reading } = await setup(() => pdf("First page", "Second page"));
   const job = await queue.start(["10.1234/a", "10.1234/b"], { temporary: true });
   await queue.worker;
   assert.deepEqual(statuses(job), ["open", "open"]);
@@ -125,7 +122,6 @@ test("temporary papers can be read, then leave nothing on disk", async () => {
   assert.equal(await reading.close(), 1);
   assert.deepEqual(await fs.readdir(reading.dir), []);
   await assert.rejects(fs.access(config.papersDir));
-  await assert.rejects(fs.access(path.join(dir, "download.pdf")));
 });
 
 test("long papers are returned in parts", async () => {

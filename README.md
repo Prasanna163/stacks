@@ -44,9 +44,7 @@ keep batches small. The tool:
 
 5. Ask Claude to check the setup, then give it your DOIs.
 
-In the browser's download settings, turn off "Ask me what to do with each download", or
-it will ask about every paper. Papers are saved in `papers/`, with a list in
-`papers/index.csv`.
+Papers are saved in `papers/`. The browser never asks where to save them.
 
 ## Settings
 
@@ -56,7 +54,6 @@ Set these as environment variables in the MCP client's config. No tool can chang
 | --- | --- | --- |
 | `PAPERS_DIR` | `papers` in this folder | Where papers are saved |
 | `MAX_PER_DAY` | 40 | PDFs requested per day (at most 200) |
-| `READ_MINUTES` | 120 | How long a paper opened for reading may stay (5 to 1440) |
 | `DELAY_SECONDS` | 20 | Pause between papers (at least 10) |
 
 ## Statuses

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import { base, bridge, browser, dir, run } from "./browser-setup.js";
+import { base, browser, dir, run } from "./browser-setup.js";
 
 test("downloads through the signed-in proxy, and the stand-in for MyLOFT still counts each PDF", async () => {
   const result = await run(["10.1234/good", "10.1234/late", "10.1234/interim", "10.1234/attached"]);
@@ -13,5 +13,4 @@ test("downloads through the signed-in proxy, and the stand-in for MyLOFT still c
   for (const file of ["/files/good.pdf", "/files/late.pdf", "/files/interim.pdf", "/files/attached.pdf"]) {
     assert.equal(counted.filter((f) => f === file).length, 1, `${file} should be counted once`);
   }
-  assert.equal(bridge.proxyActive, true);
 });

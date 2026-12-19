@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dois = process.argv.slice(2).length ? process.argv.slice(2) : ["10.1371/journal.pone.0000308", "10.1234/not-a-real-doi-xyz"];
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bpd-live-"));
 // Not the normal port, so the person's own browser never joins in.
-const PORT = 48163;
+const PORT = 48000 + (process.pid % 1000);
 const client = new Client({ name: "live-check", version: "1" });
 await client.connect(new StdioClientTransport({
   command: process.execPath, args: [path.join(root, "server/index.js")],

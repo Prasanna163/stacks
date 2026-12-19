@@ -1,11 +1,9 @@
-import { EventEmitter } from "node:events";
 import { WebSocketServer } from "ws";
 
 /** WebSocket link to the companion extension. Only that extension's origin may connect. */
-export class Bridge extends EventEmitter {
-  constructor({ port, extensionOrigin }) {
-    super();
-    Object.assign(this, { port, extensionOrigin, wss: null, socket: null, proxyActive: null });
+export class Bridge {
+  constructor({ port, extensionOrigin, expectedVersion }) {
+    Object.assign(this, { port, extensionOrigin, expectedVersion, wss: null, socket: null, extensionVersion: null });
     this.pending = new Map();
     this.nextId = 1;
   }
@@ -18,7 +16,7 @@ export class Bridge extends EventEmitter {
       const wss = new WebSocketServer({
         host: "127.0.0.1",
         port: this.port,
-        maxPayload: 64 * 1024,
+        maxPayload: 200 * 1024 * 1024,
         // Browsers set Origin themselves, so a web page cannot pass this check.
         verifyClient: ({ origin }) => origin === this.extensionOrigin,
       });
@@ -36,22 +34,27 @@ export class Bridge extends EventEmitter {
       return socket.close(1013, "another browser is connected");
     }
     this.socket = socket;
-    this.proxyActive = null;
+    this.extensionVersion = null;
     socket.on("error", () => {});
-    socket.on("message", (data) => {
+    socket.on("message", (data, isBinary) => {
+      // A paper: the request's id in 4 bytes, then the PDF.
+      if (isBinary) return data.length > 4 && this.#settle(data.readUInt32LE(0), { status: "downloaded", pdfRequested: true, pdf: data.subarray(4) });
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
-      if (msg.type === "hello" || msg.type === "ping") {
-        this.proxyActive = msg.proxyActive === true;
-        this.extensionVersion = /^[\d.]{1,20}$/.test(msg.version) ? msg.version : "older than 0.1.1";
+      if (msg.type === "hello") {
+        this.extensionVersion = /^[\d.]{1,20}$/.test(msg.version) ? msg.version : "unknown";
+        // Picks up extension updates on disk. Once only, in case the browser loaded it from another folder.
+        if (this.expectedVersion && msg.version !== this.expectedVersion && !this.reloadSent && !this.pending.size) {
+          this.reloadSent = true;
+          socket.send('{"type":"reload"}');
+        }
       }
       if (msg.type === "result") this.#settle(msg.id, msg);
-      this.emit("message");
     });
     socket.on("close", () => {
       if (this.socket !== socket) return;
       this.socket = null;
-      this.proxyActive = null;
+      this.extensionVersion = null;
       for (const id of [...this.pending.keys()]) this.#settle(id, { status: "browser_disconnected" });
     });
   }
@@ -66,8 +69,7 @@ export class Bridge extends EventEmitter {
 
   async waitForExtension(ms) {
     const end = Date.now() + ms;
-    // The first message also says whether a proxy is active, so wait for that too.
-    while (this.proxyActive === null && Date.now() < end) await new Promise((r) => setTimeout(r, 250));
+    while (this.extensionVersion === null && Date.now() < end) await new Promise((r) => setTimeout(r, 250));
     return this.connected;
   }
 

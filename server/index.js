@@ -8,6 +8,7 @@ import { normalizeDoi } from "./doi.js";
 import { Queue } from "./queue.js";
 import { ReadingRoom } from "./reading.js";
 
+const READ_MINUTES = 120;
 const IDLE_MS = 10 * 60 * 1000;
 // The extension retries its connection every 30 seconds.
 const CONNECT_WAIT_MS = 35000;
@@ -23,7 +24,7 @@ const NEXT_STEP = {
 };
 
 const bridge = new Bridge(config);
-const reading = new ReadingRoom({ dir: config.readingDir, minutes: config.readMinutes });
+const reading = new ReadingRoom({ dir: config.readingDir, minutes: READ_MINUTES });
 const queue = new Queue({ bridge, config, reading });
 let idleTimer;
 
@@ -77,13 +78,11 @@ async function begin(dois, temporary) {
 
 const jobId = { job_id: z.string().optional().describe("Defaults to the most recent job") };
 
-tool("check_setup", "Check that the user's browser extension is connected and a MyLOFT proxy looks active. Can take 35 seconds.", {}, async () => {
+tool("check_setup", "Check that the user's browser extension is connected. Can take 35 seconds. It cannot tell whether the user is signed in to MyLOFT: only a paper can.", {}, async () => {
   const connected = await bridge.waitForExtension(CONNECT_WAIT_MS);
   return {
     extension_connected: connected,
-    extension_version: connected ? bridge.extensionVersion : null,
-    myloft_proxy_active: connected ? bridge.proxyActive : null,
-    note: "myloft_proxy_active is a hint. False is normal on campus, and for institutes where MyLOFT rewrites addresses instead of using a proxy. If false, try one paper to find out.",
+    extension_version: bridge.extensionVersion,
     papers_folder: config.papersDir, remaining_today: queue.remainingToday(), seconds_between_papers: config.delayMs / 1000,
   };
 });
@@ -94,7 +93,7 @@ tool("download_papers",
   ({ dois }) => begin(dois, false));
 
 tool("open_papers",
-  `Open papers temporarily so that you can read them with read_paper. Use this when the task is to assess papers or collect data from them, and download_papers only when the user wants to keep the files. Nothing is saved to the papers folder. Runs in the background: use get_progress, and read each paper once its status is "open". Call close_papers as soon as you are done. Papers are deleted automatically after ${config.readMinutes} minutes.`,
+  `Open papers temporarily so that you can read them with read_paper. Use this when the task is to assess papers or collect data from them, and download_papers only when the user wants to keep the files. Nothing is saved to the papers folder. Runs in the background: use get_progress, and read each paper once its status is "open". Call close_papers as soon as you are done. Papers are deleted automatically after ${READ_MINUTES} minutes.`,
   { dois: doiList },
   ({ dois }) => begin(dois, true));
 
@@ -120,7 +119,7 @@ tool("resume_job", "Resume a paused job after the reason for the pause is resolv
   return report(queue.resume(job_id));
 });
 
-tool("cancel_job", "Cancel a job. A paper already downloading finishes first.", jobId, async ({ job_id }) => report(await queue.cancel(job_id)));
+tool("cancel_job", "Cancel a job. A paper being fetched at that moment is discarded.", jobId, async ({ job_id }) => report(await queue.cancel(job_id)));
 
 await server.connect(new StdioServerTransport());
 process.on("exit", () => {

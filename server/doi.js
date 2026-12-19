@@ -28,16 +28,13 @@ export async function verifyDoi(doi, fetchFn = fetch) {
   });
   try {
     const crossref = await get(`https://api.crossref.org/works/${doiPath(doi)}`);
-    if (crossref.ok) {
-      const { message } = await crossref.json();
-      return { status: "ok", title: message.title?.[0] ?? "" };
-    }
-    if (crossref.status !== 404) return { status: "doi_check_failed" };
+    if (crossref.ok) return "ok";
+    if (crossref.status !== 404) return "doi_check_failed";
     const handle = await (await get(`https://doi.org/api/handles/${doiPath(doi)}?type=URL`)).json();
-    if (handle.responseCode === 1) return { status: "ok", title: "" };
+    if (handle.responseCode === 1) return "ok";
     // 100 is how doi.org reports an unregistered prefix or handle.
-    return { status: [100, 200].includes(handle.responseCode) ? "doi_not_found" : "doi_check_failed" };
+    return [100, 200].includes(handle.responseCode) ? "doi_not_found" : "doi_check_failed";
   } catch {
-    return { status: "doi_check_failed" };
+    return "doi_check_failed";
   }
 }
