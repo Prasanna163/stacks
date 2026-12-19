@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test, { after } from "node:test";
 import { Queue } from "../server/queue.js";
+import { ReadingRoom } from "../server/reading.js";
 
 const dirs = [];
 after(() => Promise.all(dirs.map((d) => fs.rm(d, { recursive: true, force: true }))));
@@ -23,8 +24,9 @@ async function setup(respond, options = {}) {
       return { status: "downloaded", file, pdfRequested: true };
     },
   };
-  const make = () => new Queue({ bridge, config, verify: async (doi) => ({ status: doi.includes("fake") ? "doi_not_found" : "ok", title: "=A title" }) });
-  return { queue: make(), make, config, requests };
+  const reading = new ReadingRoom({ dir: path.join(dir, "data/reading"), minutes: 5 });
+  const make = () => new Queue({ bridge, config, reading, verify: async (doi) => ({ status: doi.includes("fake") ? "doi_not_found" : "ok", title: "=A title" }) });
+  return { queue: make(), make, config, requests, reading, dir };
 }
 const statuses = (job) => job.items.map((i) => i.status);
 
@@ -70,6 +72,11 @@ for (const reason of ["needs_user", "limit_reached", "browser_disconnected"]) {
   });
 }
 
+test("saves that overlap do not collide", async () => {
+  const { queue } = await setup(() => "%PDF-1.7");
+  await Promise.all(Array.from({ length: 20 }, () => queue.save()));
+});
+
 test("three failures in a row pause the job", async () => {
   const { queue, requests } = await setup(() => ({ status: "no_access", pdfRequested: true }));
   const job = await queue.start(["10.1234/a", "10.1234/b", "10.1234/c", "10.1234/d"]);
@@ -86,4 +93,71 @@ test("cancel interrupts the wait between papers", async () => {
   await queue.worker;
   assert.deepEqual(statuses(job), ["downloaded", "cancelled"]);
   assert.equal(requests.length, 1);
+});
+
+// A minimal PDF with one line of text on each page.
+function pdf(...lines) {
+  const kids = lines.map((_, i) => `${4 + i * 2} 0 R`).join(" ");
+  const objects = [`<</Type/Catalog/Pages 2 0 R>>`, `<</Type/Pages/Count ${lines.length}/Kids[${kids}]>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+  for (const line of lines) {
+    const stream = `BT /F1 12 Tf 20 100 Td (${line}) Tj ET`;
+    objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Resources<</Font<</F1 3 0 R>>>>/Contents ${objects.length + 2} 0 R>>`, `<</Length ${stream.length}>>stream\n${stream}\nendstream`);
+  }
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => { const at = out.length; out += `${i + 1} 0 obj${body}endobj\n`; return at; });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  return `${out}trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+}
+
+test("temporary papers can be read, then leave nothing on disk", async () => {
+  const { queue, config, reading, dir } = await setup(() => pdf("First page", "Second page"));
+  const job = await queue.start(["10.1234/a", "10.1234/b"], { temporary: true });
+  await queue.worker;
+  assert.deepEqual(statuses(job), ["open", "open"]);
+  const all = await reading.read("10.1234/a");
+  assert.equal(all.text, "[Page 1]\nFirst page\n\n[Page 2]\nSecond page");
+  assert.equal(all.nextPage, null);
+  assert.equal((await reading.read("10.1234/a", 2)).text, "[Page 2]\nSecond page");
+
+  assert.equal(await reading.close(["10.1234/a"]), 1);
+  await assert.rejects(reading.read("10.1234/a"), /not open/);
+  assert.equal(await reading.close(), 1);
+  assert.deepEqual(await fs.readdir(reading.dir), []);
+  await assert.rejects(fs.access(config.papersDir));
+  await assert.rejects(fs.access(path.join(dir, "download.pdf")));
+});
+
+test("long papers are returned in parts", async () => {
+  const { queue, reading } = await setup(() => pdf("a".repeat(40), "b".repeat(40)));
+  await queue.start(["10.1234/a"], { temporary: true });
+  await queue.worker;
+  reading.maxChars = 60;
+  const part = await reading.read("10.1234/a");
+  assert.equal(part.nextPage, 2);
+  assert.equal((await reading.read("10.1234/a", part.nextPage)).nextPage, null);
+});
+
+test("papers kept for the user are not readable, and reading one does not delete it or fetch it again", async () => {
+  const { queue, config, reading, requests } = await setup(() => pdf("Text"));
+  await queue.start(["10.1234/a"]);
+  await queue.worker;
+  await assert.rejects(reading.read("10.1234/a"), /not open/);
+  await queue.start(["10.1234/a"], { temporary: true });
+  await queue.worker;
+  await reading.read("10.1234/a");
+  reading.clear();
+  assert.equal(requests.length, 1);
+  await fs.access(path.join(config.papersDir, "10.1234_a.pdf"));
+});
+
+test("open papers are deleted when their time is up", async () => {
+  const { queue, reading } = await setup(() => pdf("Text"));
+  reading.minutes = 0.002;
+  await queue.start(["10.1234/a"], { temporary: true });
+  await queue.worker;
+  const deadline = Date.now() + 3000;
+  while (reading.size && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+  assert.equal(reading.size, 0);
+  assert.deepEqual(await fs.readdir(reading.dir), []);
 });

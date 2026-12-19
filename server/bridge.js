@@ -30,7 +30,11 @@ export class Bridge extends EventEmitter {
   }
 
   #accept(socket) {
-    this.socket?.terminate();
+    if (this.socket) {
+      // A second browser with the extension must not take over in the middle of a paper.
+      socket.on("error", () => {});
+      return socket.close(1013, "another browser is connected");
+    }
     this.socket = socket;
     this.proxyActive = null;
     socket.on("error", () => {});

@@ -42,5 +42,13 @@ test("the bridge only accepts the companion extension", async () => {
   assert.equal(await open("https://evil.example"), false);
   assert.equal(await open(undefined), false);
   assert.equal(await open("chrome-extension://good"), true);
+
+  const first = bridge.socket;
+  const answer = bridge.fetchPaper({ doi: "10.1/x" });
+  const second = new WebSocket(url, { origin: "chrome-extension://good" });
+  assert.equal(await new Promise((resolve) => second.on("close", resolve)), 1013);
+  assert.equal(bridge.socket, first, "a second browser took over");
+  first.terminate();
+  assert.deepEqual(await answer, { status: "browser_disconnected" });
   await bridge.close();
 });

@@ -37,3 +37,14 @@ Not tested yet:
 - The real MyLOFT extension with a signed-in account.
 - Subscribed publishers. The link rules for ScienceDirect, Wiley, ACS, Taylor & Francis,
   SAGE, Science and IEEE come from known URL patterns and have not been run on live pages.
+
+## 2026-12-19: temporary reading
+
+- Expected use is one-off batches of 20 to 25 papers, often to collect data and then
+  delete the files. So `open_papers`, `read_paper` and `close_papers` hold a paper only
+  while the LLM reads it. `download_papers` still keeps files and never shows their text.
+- Only text is extracted. Figures, scans and complex tables may need the PDF itself.
+- Fixed: two browsers with the extension used to replace each other's connection and stall
+  a download. The first one connected now keeps the link, and others wait.
+- The extension is loaded in the real Edge and connects. MyLOFT's proxy was not active at
+  that time, so no paper has gone through the real MyLOFT yet.

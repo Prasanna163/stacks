@@ -13,8 +13,8 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const csv = (s) => `"${String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
 
 export class Queue {
-  constructor({ bridge, config, verify = verifyDoi, resolver = "https://doi.org/" }) {
-    Object.assign(this, { bridge, config, verify, resolver, worker: null, wake: null });
+  constructor({ bridge, config, reading, verify = verifyDoi, resolver = "https://doi.org/" }) {
+    Object.assign(this, { bridge, config, reading, verify, resolver, worker: null, wake: null });
     this.state = { day: today(), usedToday: 0, files: {}, jobs: [] };
   }
 
@@ -31,7 +31,13 @@ export class Queue {
     }
   }
 
-  async save() {
+  /** Saves one at a time, because a cancel can arrive while the worker is saving. */
+  save() {
+    this.saving = (this.saving ?? Promise.resolve()).catch(() => {}).then(() => this.#write());
+    return this.saving;
+  }
+
+  async #write() {
     await fs.mkdir(path.dirname(this.config.stateFile), { recursive: true });
     const tmp = `${this.config.stateFile}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(this.state, null, 1));
@@ -45,7 +51,8 @@ export class Queue {
 
   get active() { return this.worker !== null; }
 
-  async start(inputs) {
+  /** With temporary set, papers go to the reading room and are never saved to the papers folder. */
+  async start(inputs, { temporary = false } = {}) {
     if (this.worker) throw new Error("A job is already running. Wait for it or cancel it first.");
     const items = new Map();
     for (const input of inputs) {
@@ -53,7 +60,7 @@ export class Queue {
       const key = doi ?? `invalid:${input}`;
       if (!items.has(key)) items.set(key, { doi: doi ?? String(input).slice(0, 100), status: doi ? "queued" : "invalid_doi" });
     }
-    const job = { id: crypto.randomUUID().slice(0, 8), state: "running", items: [...items.values()] };
+    const job = { id: crypto.randomUUID().slice(0, 8), state: "running", temporary, items: [...items.values()] };
     this.state.jobs = [...this.state.jobs.slice(-49), job];
     this.#run(job);
     return job;
@@ -103,7 +110,8 @@ export class Queue {
 
       const known = this.state.files[item.doi];
       if (known && existsSync(path.join(this.config.papersDir, known))) {
-        item.status = "already_have";
+        if (job.temporary) await this.reading.add(item.doi, path.join(this.config.papersDir, known));
+        item.status = job.temporary ? "open" : "already_have";
         continue;
       }
       const check = await this.verify(item.doi);
@@ -129,10 +137,10 @@ export class Queue {
         return;
       }
       item.status = OUTCOMES.has(result.status) ? result.status : "failed";
-      if (item.status === "downloaded") item.status = await this.#keep(result.file, name, item.doi, check.title);
+      if (item.status === "downloaded") item.status = await this.#keep(result.file, name, item.doi, check.title, job);
       await this.save();
 
-      failuresInRow = item.status === "downloaded" ? 0 : failuresInRow + 1;
+      failuresInRow = ["downloaded", "open"].includes(item.status) ? 0 : failuresInRow + 1;
       if (failuresInRow >= FAILURES_BEFORE_PAUSE && job.items.some((i) => i.status === "queued")) {
         return pause("repeated_failures");
       }
@@ -140,13 +148,19 @@ export class Queue {
     if (job.state === "running") job.state = "finished";
   }
 
-  /** Moves a finished download into the papers folder, if it really is a PDF. */
-  async #keep(file, name, doi, title) {
+  /** Moves a finished download into the papers folder or the reading room, if it really is a PDF. */
+  async #keep(file, name, doi, title, job) {
     try {
       if (typeof file !== "string") return "failed";
       const handle = await fs.open(file);
       const { buffer, bytesRead } = await handle.read(Buffer.alloc(1024), 0, 1024, 0).finally(() => handle.close());
       if (!buffer.subarray(0, bytesRead).includes("%PDF-")) return "no_access";
+      if (job.temporary) {
+        // A job cancelled during this download leaves nothing behind.
+        if (job.state === "running") await this.reading.add(doi, file);
+        await fs.unlink(file);
+        return job.state === "running" ? "open" : "cancelled";
+      }
       await fs.mkdir(this.config.papersDir, { recursive: true });
       const target = path.join(this.config.papersDir, name);
       // Copy then delete, because the browser's download folder may be on another drive.

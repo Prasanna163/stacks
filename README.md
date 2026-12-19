@@ -1,8 +1,21 @@
 # Bulk paper downloader
 
 An MCP server that takes a list of DOIs and downloads the papers through your own
-browser, where you are signed in to MyLOFT. The LLM sees only DOIs, a status for each
-one, and counts. It never sees your login, the pages, or the papers.
+browser, where you are signed in to MyLOFT. It works in two ways:
+
+- **Keep**: save the PDFs to a folder for you. The LLM sees only DOIs, statuses and counts.
+- **Read**: open papers for the LLM to assess or take data from, then delete them.
+  Nothing goes to your papers folder.
+
+The LLM never sees your login or the publisher's pages in either mode.
+
+## What "temporary" covers
+
+Papers opened for reading are deleted from this computer when the LLM closes them, after
+two hours, or when the MCP server stops. Text that the LLM has read is different: it was
+sent to the LLM's provider and stays in that conversation's history. Delete the
+conversation too if it must not remain, and check the provider's retention terms. Some
+publisher licences also restrict giving their papers to AI tools, so check that as well.
 
 ## Before you use it
 
@@ -43,6 +56,7 @@ Set these as environment variables in the MCP client's config. No tool can chang
 | --- | --- | --- |
 | `PAPERS_DIR` | `papers` in this folder | Where papers are saved |
 | `MAX_PER_DAY` | 40 | PDFs requested per day (at most 200) |
+| `READ_MINUTES` | 120 | How long a paper opened for reading may stay (5 to 1440) |
 | `DELAY_SECONDS` | 20 | Pause between papers (at least 10) |
 
 ## Statuses
@@ -50,6 +64,7 @@ Set these as environment variables in the MCP client's config. No tool can chang
 | Status | Meaning |
 | --- | --- |
 | `downloaded`, `already_have` | The PDF is in the papers folder |
+| `open` | The paper can be read now, until it is closed |
 | `invalid_doi`, `doi_not_found` | Not a DOI, or not registered with Crossref or doi.org |
 | `doi_check_failed` | Crossref or doi.org could not be reached |
 | `no_pdf_found` | The article page had no PDF link that the extension recognises |

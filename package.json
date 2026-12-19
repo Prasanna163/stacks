@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "unpdf": "^3.1.0",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
