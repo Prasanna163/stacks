@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stacks privacy</title>
+<meta name="description" content="What Stacks does with your data. It has no server of its own, no accounts and no tracking.">
+<style>
+:root{--bg:#0c0a08;--ink:#ffffff;--soft:#bdb7af;--accent:#c9a45a;--text:"EB Garamond",Georgia,serif;--display:"Bebas Neue",Impact,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 var(--text);padding:clamp(24px,5vw,72px)}
+main{max-width:70ch;margin:0 auto}
+h1{font:400 clamp(48px,7vw,88px)/.92 var(--display);text-transform:uppercase;margin:0 0 32px}
+h2{font:400 32px/1 var(--display);text-transform:uppercase;margin:40px 0 12px;color:var(--accent)}
+p,li{color:var(--soft)} li{margin-bottom:8px} a{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>Stacks privacy</h1>
+<p>Stacks is a free, open-source tool. It runs on your computer. It has no server of its own, no accounts, no analytics and no advertising.</p>
+
+<h2>What stays on your computer</h2>
+<ul>
+<li>The PDFs you download, in the papers folder you choose.</li>
+<li>A small record of the downloads you have run and the number of PDFs requested that day, so the daily limit works. It is kept in <code>~/.stacks</code>.</li>
+<li>Papers you ask to read are kept temporarily and deleted when you close them, after two hours at most, or when the server stops.</li>
+</ul>
+
+<h2>What leaves your computer</h2>
+<ul>
+<li><strong>DOI checks.</strong> Each DOI is looked up at Crossref (api.crossref.org) and doi.org to confirm it exists. Only the DOI is sent.</li>
+<li><strong>Publisher and library pages.</strong> Stacks opens each article in your own browser, where you are already signed in to your library. Your browser sends the same requests it would send if you opened the article yourself. Stacks never reads or sends your password or cookies.</li>
+<li><strong>Your AI assistant.</strong> The assistant receives DOIs, statuses and counts. If you ask it to read a paper, the text it reads goes to that assistant's provider, under that provider's own privacy policy.</li>
+</ul>
+
+<h2>What the browser extension does</h2>
+<p>The extension talks only to the Stacks server on your own computer (127.0.0.1). It does not save data of its own, and it does not send data to any other place.</p>
+
+<h2>Children</h2>
+<p>Stacks does not knowingly collect data from anyone, including children.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be published on this page with its date.</p>
+<p>Last updated: 19 December 2026.</p>
+</main>
+</body>
+</html>
