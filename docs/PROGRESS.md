@@ -78,3 +78,6 @@ confirmed: that the institute's own counter in MyLOFT goes up by one per paper.
 - A human check at one publisher no longer stops the others.
 - The user asked for real parallel downloads, so each publisher now gets up to three papers
   at once. The first paper goes alone to catch a human check or a missing login.
+- Save folder: a batch can name a full folder path, and the default comes from `PAPERS_DIR`.
+  Papers already in the state under an older file name are copied to the new folder
+  instead of being downloaded again.

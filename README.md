@@ -45,7 +45,21 @@ keep batches small. The tool:
 
 5. Ask Claude to check the setup, then give it your DOIs.
 
-Papers are saved in `papers/`. The browser never asks where to save them.
+Papers are saved in `papers/`, and the browser never asks where to save them. To use
+another folder for one batch, name it when you ask: "download these to `D:\Thesis\PFAS`".
+To change the default, set `PAPERS_DIR` in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "bulk-paper-downloader": {
+      "command": "node",
+      "args": ["server/index.js"],
+      "env": { "PAPERS_DIR": "D:\\Thesis\\PFAS" }
+    }
+  }
+}
+```
 
 ## Settings
 

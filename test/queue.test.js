@@ -118,6 +118,23 @@ test("a human check at one publisher does not hold up the others", async () => {
   assert.equal(job.reason, "needs_user");
 });
 
+test("papers can go to another folder, and are copied there when already downloaded", async () => {
+  const { queue, config, requests } = await setup(() => "%PDF-1.7");
+  const folder = path.join(config.papersDir, "../elsewhere");
+  queue.state.files["10.1234/old"] = "10.1234_old.pdf"; // the format before folders could be chosen
+  await fs.mkdir(config.papersDir);
+  await fs.writeFile(path.join(config.papersDir, "10.1234_old.pdf"), "%PDF-1.7");
+  const job = await queue.start(["10.1234/old", "10.1234/new"], { folder });
+  await queue.worker;
+  assert.deepEqual(statuses(job), ["downloaded", "downloaded"]);
+  assert.deepEqual(requests, ["10.1234/new"]);
+  assert.deepEqual((await fs.readdir(folder)).sort(), ["10.1234_new.pdf", "10.1234_old.pdf"]);
+  const again = await queue.start(["10.1234/new"], { folder });
+  await queue.worker;
+  assert.deepEqual(statuses(again), ["already_have"]);
+  await assert.rejects(queue.start(["10.1234/x"], { folder: "papers" }), /full path/);
+});
+
 test("saves that overlap do not collide", async () => {
   const { queue } = await setup(() => "%PDF-1.7");
   await Promise.all(Array.from({ length: 20 }, () => queue.save()));

@@ -54,15 +54,18 @@ export class Queue {
   get active() { return this.worker !== null; }
 
   /** With temporary set, papers go to the reading room and are never saved to the papers folder. */
-  async start(inputs, { temporary = false } = {}) {
+  async start(inputs, { temporary = false, folder = this.config.papersDir } = {}) {
     if (this.worker) throw new Error("A job is already running. Wait for it or cancel it first.");
+    if (!path.isAbsolute(folder)) throw new Error("The folder must be a full path, such as D:\\Papers.");
+    // Fails here for a bad folder, before any paper is requested.
+    if (!temporary) await fs.mkdir(folder, { recursive: true });
     const items = new Map();
     for (const input of inputs) {
       const doi = normalizeDoi(input);
       const key = doi ?? `invalid:${input}`;
       if (!items.has(key)) items.set(key, { doi: doi ?? String(input).slice(0, 100), status: doi ? "queued" : "invalid_doi" });
     }
-    const job = { id: crypto.randomUUID().slice(0, 8), state: "running", temporary, items: [...items.values()] };
+    const job = { id: crypto.randomUUID().slice(0, 8), state: "running", temporary, folder, items: [...items.values()] };
     this.state.jobs = [...this.state.jobs.slice(-49), job];
     this.#run(job);
     return job;
@@ -142,10 +145,11 @@ export class Queue {
     let visited = 0;
     while (lane.items.length && visited < limit && !stopped()) {
       const item = lane.items.shift();
-      const known = this.state.files[item.doi];
-      if (known && existsSync(path.join(this.config.papersDir, known))) {
-        if (job.temporary) await this.reading.add(item.doi, await fs.readFile(path.join(this.config.papersDir, known)));
-        item.status = job.temporary ? "open" : "already_have";
+      // Older entries hold only a file name, which resolves to the default folder.
+      const known = path.resolve(this.config.papersDir, this.state.files[item.doi] ?? "");
+      if (this.state.files[item.doi] && existsSync(known)) {
+        if (!job.temporary && path.dirname(known) === path.resolve(job.folder)) item.status = "already_have";
+        else item.status = await this.#keep(await fs.readFile(known), fileNameFor(item.doi), item.doi, job);
         continue;
       }
       // Crossref rejects parallel lookups, so they queue up here.
@@ -185,7 +189,7 @@ export class Queue {
     }
   }
 
-  /** Puts a paper in the papers folder or the reading room, if it really is a PDF. */
+  /** Puts a paper in the job's folder or the reading room, if it really is a PDF. */
   async #keep(pdf, name, doi, job) {
     if (!pdf?.subarray(0, 1024).includes("%PDF-")) return "no_access";
     // A job cancelled during this download leaves nothing behind.
@@ -195,9 +199,10 @@ export class Queue {
         await this.reading.add(doi, pdf);
         return "open";
       }
-      await fs.mkdir(this.config.papersDir, { recursive: true });
-      await fs.writeFile(path.join(this.config.papersDir, name), pdf);
-      this.state.files[doi] = name;
+      const file = path.join(job.folder, name);
+      await fs.mkdir(job.folder, { recursive: true });
+      await fs.writeFile(file, pdf);
+      this.state.files[doi] = file;
       return "downloaded";
     } catch {
       return "failed";
