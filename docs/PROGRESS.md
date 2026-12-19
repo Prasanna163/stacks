@@ -64,3 +64,8 @@ Not tested yet:
   but the extension's own request for it was refused. From 0.1.5 the extension then reads
   it from the tab instead. `item.detail` in `data/state.json` records what each attempt
   returned when a paper fails. No tool returns it.
+- All 10 test papers (3 ACS, 7 Elsevier) downloaded through the real Edge and MyLOFT. The
+  title and DOI in every file match Crossref. Six Elsevier papers took 164 seconds.
+
+Still untested on live pages: Wiley, Taylor & Francis, SAGE, Science, IEEE. Also not
+confirmed: that the institute's own counter in MyLOFT goes up by one per paper.
