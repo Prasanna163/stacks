@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "bulk-paper-downloader": { "command": "node", "args": ["server/index.js"] }
+  }
+}

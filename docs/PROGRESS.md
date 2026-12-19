@@ -22,3 +22,18 @@ Decisions:
 - One paper at a time, a fixed pause between papers, and a daily cap set only by
   environment variable.
 - No CAPTCHA solving and no bot-detection workarounds. The queue pauses and the user decides.
+
+## 2026-12-19: first working version
+
+- Built the server (`server/`) and the companion extension (`extension/`).
+- Found in testing: requests made with `chrome.downloads` are invisible to other
+  extensions' `webRequest` listeners, so MyLOFT would not have counted those PDFs. The
+  extension now opens each PDF in a tab first, then saves it.
+- Works in Edge 159 with a stand-in for MyLOFT (PAC proxy with a login, PDF counting,
+  limit page), and with one real open-access article from PLOS without MyLOFT.
+
+Not tested yet:
+
+- The real MyLOFT extension with a signed-in account.
+- Subscribed publishers. The link rules for ScienceDirect, Wiley, ACS, Taylor & Francis,
+  SAGE, Science and IEEE come from known URL patterns and have not been run on live pages.

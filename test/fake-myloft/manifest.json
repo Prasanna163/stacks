@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Fake MyLOFT (test only)",
+  "version": "1.0",
+  "permissions": ["proxy", "webRequest", "webRequestAuthProvider", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" }
+}
