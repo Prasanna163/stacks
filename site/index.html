@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk Paper Downloader: papers by DOI, through your own library login</title>
+<meta name="description" content="Give your AI assistant a list of DOIs. It downloads the PDFs through your own signed-in browser, so your login never leaves it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0a08; --surface:#181512; --surface-2:#221e19;
+  --ink:#ffffff; --soft:#bdb7af; --muted:#8f8a84;
+  --accent:#c9a45a; --accent-ink:#0c0a08;
+  --display:"Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  --text:"EB Garamond", Georgia, serif;
+  --margin:clamp(20px,4vw,56px);
+  --ease:cubic-bezier(.2,.7,.1,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:clamp(17px,1.1vw,19px);line-height:1.5;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+::selection{background:var(--accent);color:var(--accent-ink)}
+.wrap{padding-inline:var(--margin)}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:.92;letter-spacing:-.01em;text-transform:uppercase}
+p{margin:0}
+.statement{font-size:clamp(22px,2.2vw,34px);line-height:1.25;max-width:26ch}
+.button{display:inline-flex;align-items:center;gap:.6em;height:52px;padding:0 26px;border:0;background:var(--accent);color:var(--accent-ink);font:500 18px/1 var(--text);letter-spacing:.01em;text-decoration:none;cursor:pointer;transition:transform .25s var(--ease),background .25s}
+.button:hover{transform:translateY(-2px)}
+.button:active{transform:translateY(1px) scale(.99)}
+.button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--muted)}
+.button.ghost:hover{background:var(--surface)}
+.button.ghost:hover{transform:translateY(-2px)}
+
+/* hero */
+.hero{position:relative;min-height:100svh;overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:center;padding-block:24px;position:relative;z-index:2}
+.bar a{text-decoration:none;font-size:17px}
+.bar nav{display:flex;gap:28px}
+.bar nav a{color:var(--soft)}
+.bar nav a:hover{color:var(--ink)}
+.mark{font-family:var(--display);font-size:24px;letter-spacing:.04em}
+.hero-copy{position:relative;z-index:2;margin-top:clamp(24px,6vh,80px);display:grid;gap:28px;max-width:min(980px,100%)}
+.hero h1{font-size:clamp(52px,8.4vw,150px);line-height:.86}
+.hero h1 .line{display:block;overflow:hidden;padding-bottom:.04em;white-space:nowrap}
+.hero h1 .line span{display:block;transform:translateY(105%);animation:rise 1s var(--ease) forwards}
+.hero h1 .line:nth-child(2) span{animation-delay:.11s}
+.hero .lede{max-width:34ch;color:var(--soft);opacity:0;animation:fade .9s var(--ease) .5s forwards}
+.hero .actions{opacity:0;animation:fade .9s var(--ease) .65s forwards;display:flex;gap:14px;flex-wrap:wrap}
+.giant{position:absolute;left:-1.2vw;bottom:-7.5vw;font-family:var(--display);font-size:min(40vw,640px);line-height:.8;color:var(--surface-2);white-space:nowrap;pointer-events:none;user-select:none;transform:translateY(20%);animation:grow 1.6s var(--ease) .2s forwards}
+.photo-strip{position:absolute;right:var(--margin);bottom:clamp(24px,6vh,64px);width:min(30vw,420px);aspect-ratio:4/5;overflow:hidden;z-index:1}
+.photo-strip img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);transform:scale(1.12);animation:settle 2.2s var(--ease) forwards}
+@keyframes rise{to{transform:none}}
+@keyframes fade{to{opacity:1}}
+@keyframes grow{to{transform:translateY(0)}}
+@keyframes settle{to{transform:scale(1)}}
+
+/* sections */
+section{position:relative;padding-block:clamp(120px,18vh,220px)}
+.label-free{display:grid;gap:clamp(40px,6vw,80px)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+.reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+
+.intro-h{font-size:clamp(64px,8.6vw,150px)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:end}
+.two .text{color:var(--soft);max-width:44ch}
+
+/* features: sentences with switches */
+.bands{border-top:0}
+.band{display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px;min-height:clamp(150px,22vh,230px);padding:28px var(--margin);background:var(--bg);transition:background .5s var(--ease)}
+.band.on{background:var(--surface)}
+.band h2{font-size:clamp(40px,4.4vw,76px);line-height:.95;max-width:20ch;transition:color .5s}
+.band:not(.on) h2{color:var(--muted)}
+.band .consequence{grid-column:1/2;margin-top:14px;color:var(--soft);max-height:0;overflow:hidden;opacity:0;transition:max-height .6s var(--ease),opacity .5s var(--ease)}
+.band.on .consequence{max-height:120px;opacity:1}
+.switch{position:relative;width:96px;height:52px;border:0;background:var(--surface-2);border-radius:0;cursor:pointer;transition:background .4s}
+.switch::after{content:"";position:absolute;top:6px;left:6px;width:40px;height:40px;background:var(--muted);transition:transform .5s var(--ease),background .4s}
+.band.on .switch{background:var(--accent)}
+.band.on .switch::after{transform:translateX(44px);background:var(--accent-ink)}
+.band .body{display:grid;grid-template-columns:1fr auto;gap:0 32px;align-items:center}
+
+/* live queue */
+.queue{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,80px);align-items:start}
+.queue label{display:block;font-family:var(--display);font-size:clamp(40px,4vw,64px);line-height:1;margin-bottom:18px}
+.queue textarea{width:100%;min-height:260px;padding:22px;border:0;background:var(--surface);color:var(--ink);font:400 18px/1.5 var(--text);resize:vertical;transition:background .3s}
+.queue textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+.out{min-height:260px;display:grid;align-content:start;gap:22px}
+.out .big{font-family:var(--display);font-size:clamp(72px,8vw,150px);line-height:.9;color:var(--accent);transition:transform .35s var(--ease)}
+.out .big.bump{transform:scale(1.04)}
+.out ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.out li{display:flex;justify-content:space-between;gap:20px;padding-bottom:10px;border-bottom:0;background:var(--surface);padding:12px 16px;animation:fade .5s var(--ease) both}
+.out .bad{color:var(--soft)}
+.note{color:var(--muted);font-size:16px}
+
+/* call and response */
+.exchange{display:grid;gap:56px;max-width:880px}
+.exchange .call{background:var(--surface);padding:22px 24px;font:400 18px/1.55 "EB Garamond",Georgia,serif;color:var(--ink)}
+.exchange .call code{font-family:inherit}
+.exchange .resp{margin-left:clamp(0px,6vw,80px);color:var(--soft)}
+.exchange .resp strong{color:var(--ink);font-weight:500}
+.exchange h3{font-size:clamp(36px,3.2vw,56px);margin-bottom:18px}
+
+/* setup */
+.setup-list{display:grid;border-top:0}
+.setup-list button{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:30px var(--margin);background:var(--surface);transition:background .3s var(--ease),padding .4s var(--ease)}
+.setup-list button+button{margin-top:10px}
+.setup-list button:hover{background:var(--surface-2);padding-left:calc(var(--margin) + 12px)}
+.setup-list button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.setup-list .name{font-family:var(--display);font-size:clamp(40px,4.2vw,72px);line-height:1}
+.setup-list .hint{color:var(--soft);font-size:17px;margin-top:6px}
+.setup-list .copy{color:var(--accent);font-size:17px;white-space:nowrap}
+.setup-list pre{margin:0;color:var(--soft);font:400 15px/1.5 Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+
+/* faq */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:start}
+.faq ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.faq button{all:unset;cursor:pointer;display:block;font-family:var(--display);font-size:clamp(36px,3.8vw,64px);line-height:1;color:var(--muted);padding:6px 0;transition:color .25s,transform .4s var(--ease)}
+.faq button:hover{color:var(--ink);transform:translateX(6px)}
+.faq button[aria-selected="true"]{color:var(--ink)}
+.faq button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.faq .answer{position:sticky;top:120px;font-size:clamp(24px,2.3vw,34px);line-height:1.3;max-width:30ch;min-height:8em;transition:opacity .25s var(--ease)}
+.faq .answer.swap{opacity:0}
+
+/* cta */
+.cta{min-height:100svh;display:grid;align-content:center;justify-items:center;text-align:center;gap:48px;border-top:1px solid transparent}
+.cta h2{font-size:clamp(90px,13vw,220px);line-height:.92;max-width:12ch}
+.cta .row{display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center}
+.cta .row span{color:var(--soft);font-family:var(--display);font-size:28px;letter-spacing:.04em}
+.cta .sub{color:var(--soft);max-width:44ch;margin-top:-18px}
+
+footer{padding-block:48px 56px;color:var(--soft);font-size:16px}
+footer .grid{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center}
+footer nav{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+footer .right{text-align:right}
+footer .credit{margin-top:24px;color:var(--muted);font-size:14px;max-width:90ch}
+footer a{color:var(--soft)}
+footer a:hover{color:var(--ink)}
+
+.toast{transition:transform .5s var(--ease),opacity .4s,visibility .4s;position:fixed;left:50%;bottom:28px;transform:translate(-50%,140%);opacity:0;visibility:hidden;background:var(--accent);color:var(--accent-ink);padding:14px 22px;font-size:17px;transition:transform .5s var(--ease);z-index:9}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+
+@media (max-width:900px){
+  .two,.queue,.faq{grid-template-columns:1fr}
+  .faq .answer{position:static;min-height:0}
+  .photo-strip{display:none}
+  .bar nav{display:none}
+  .band{grid-template-columns:1fr}
+  .band .body{grid-template-columns:1fr;gap:20px}
+  .switch{justify-self:start}
+  .hero h1{font-size:clamp(40px,14.5vw,110px)}
+  .giant{font-size:70vw;bottom:-4vw}
+  .exchange .resp{margin-left:0}
+  .setup-list button{grid-template-columns:1fr}
+  .setup-list .copy{justify-self:start}
+  footer .grid{grid-template-columns:1fr;text-align:left}
+  footer .right{text-align:left}
+  footer nav{justify-content:flex-start}
+  .cta .row span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+  .hero h1 .line span{transform:none}
+  .lede,.hero .actions{opacity:1}
+  .giant{transform:none}
+  .photo-strip img{transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap bar">
+    <a class="mark" href="#top" aria-label="Bulk Paper Downloader, home">Bulk Paper Downloader</a>
+    <nav aria-label="Main">
+      <a href="#try">Try it</a>
+      <a href="#setup">Set up</a>
+      <a href="#questions">Questions</a>
+    </nav>
+  </div>
+
+  <div class="wrap hero-copy" id="top">
+    <h1>
+      <span class="line"><span>Download papers</span></span>
+      <span class="line"><span>by DOI.</span></span>
+    </h1>
+    <p class="lede">Give your AI assistant a list of DOIs. It fetches the PDFs through your own signed-in browser, so your library login never leaves it.</p>
+    <div class="actions">
+      <a class="button" href="#setup">Set it up</a>
+      <a class="button ghost" href="#try">Try the queue</a>
+    </div>
+  </div>
+
+  <p class="giant" aria-hidden="true">PAPERS</p>
+  <figure class="photo-strip" aria-hidden="true" style="margin:0">
+    <img src="https://picsum.photos/id/546/800/1000" width="800" height="1000" alt="" loading="eager">
+  </figure>
+</header>
+
+<main>
+  <section class="wrap" aria-labelledby="pitch">
+    <div class="two">
+      <h2 id="pitch" class="intro-h reveal">Your login stays in your browser.</h2>
+      <p class="text reveal d1">The assistant never sees your password, your library's pages or your cookies. It sends DOIs and receives PDFs and a status for each one. Nothing else crosses the line.</p>
+    </div>
+  </section>
+
+  <section class="bands" aria-label="How it protects you and runs" style="padding:0">
+    <article class="band" data-band>
+      <div class="body">
+        <h2>Every PDF opens in a tab first.</h2>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Show what this means"></button>
+      </div>
+      <p class="consequence">Your library's own counter sees each paper, and its daily limit still applies. Nothing is fetched behind its back.</p>
+    </article>
+    <article class="band" data-band>
+      <div class="body">
+        <h2>Three papers at once, per publisher.</h2>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Show what this means"></button>
+      </div>
+      <p class="consequence">Up to three publishers run together, so about nine papers can be in flight. The first from each publisher goes alone, so a human check appears once.</p>
+    </article>
+    <article class="band" data-band>
+      <div class="body">
+        <h2>Stops at a human check. Never solves it.</h2>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Show what this means"></button>
+      </div>
+      <p class="consequence">When a publisher asks you to prove you are human, the job pauses and leaves the tab open. You complete it, and the job carries on.</p>
+    </article>
+    <article class="band" data-band>
+      <div class="body">
+        <h2>Reading never keeps a copy.</h2>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Show what this means"></button>
+      </div>
+      <p class="consequence">Ask the assistant to read a paper and it is deleted once the assistant closes it, or after two hours at most.</p>
+    </article>
+  </section>
+
+  <section id="try" class="wrap" aria-labelledby="try-h">
+    <div class="queue">
+      <div class="reveal">
+        <label for="dois" id="try-h">Paste DOIs. See the queue.</label>
+        <textarea id="dois" spellcheck="false" aria-describedby="queue-note">10.1021/acs.est.8b02348
+10.1016/j.watres.2021.117405
+10.1016/j.watres.2023.120028
+10.1021/acs.estlett.9b00355
+10.1016/j.jconhyd.2019.03.004
+not-a-doi-here</textarea>
+        <p id="queue-note" class="note" style="margin-top:14px">This runs in your browser. Nothing is sent anywhere.</p>
+      </div>
+      <div class="out reveal d1" aria-live="polite">
+        <p class="big" id="count">0</p>
+        <p class="statement" id="summary">papers ready to fetch</p>
+        <ul id="groups"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="example-h">
+    <div class="exchange">
+      <h2 id="example-h" class="intro-h reveal">Ask in plain words.</h2>
+      <div class="call reveal d1">Download these to my thesis folder: 10.1021/acs.est.8b02348, 10.1016/j.watres.2021.117405, 10.1016/j.jconhyd.2019.03.004</div>
+      <div class="resp reveal d2">
+        <p class="statement"><strong>Example result:</strong> 3 PDFs saved to Papers/thesis. Two publishers ran at once, and each DOI was checked against Crossref first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup" aria-labelledby="setup-h" style="padding-bottom:0">
+    <div class="wrap reveal"><h2 id="setup-h" class="intro-h">Plug it in once.</h2></div>
+    <div class="setup-list" style="margin-top:clamp(48px,7vw,96px)">
+      <button type="button" data-copy="claude">
+        <span><span class="name">Claude</span><span class="hint" style="display:block">Claude Code plugin. Run these two lines in Claude Code.</span></span>
+        <span class="copy">Copy commands</span>
+      </button>
+      <button type="button" data-copy="codex">
+        <span><span class="name">ChatGPT, Codex</span><span class="hint" style="display:block">Adds the server to the Codex CLI.</span></span>
+        <span class="copy">Copy command</span>
+      </button>
+      <button type="button" data-copy="cursor">
+        <span><span class="name">Cursor</span><span class="hint" style="display:block">Save this as .cursor/mcp.json in the project folder.</span></span>
+        <span class="copy">Copy config</span>
+      </button>
+      <button type="button" data-copy="vscode">
+        <span><span class="name">VS Code</span><span class="hint" style="display:block">Copilot agent mode reads .vscode/mcp.json from the repository.</span></span>
+        <span class="copy">Copy config</span>
+      </button>
+      <button type="button" data-copy="other">
+        <span><span class="name">Any other MCP client</span><span class="hint" style="display:block">Start it with the command below. It talks over stdio.</span></span>
+        <span class="copy">Copy command</span>
+      </button>
+    </div>
+    <div class="wrap" style="margin-top:56px;max-width:760px">
+      <p class="statement reveal">First, load the browser extension once. Open <em>edge://extensions</em>, turn on Developer mode, and load the <em>extension</em> folder from the repository. Then sign in to your library in that browser.</p>
+    </div>
+  </section>
+
+  <section id="questions" class="wrap" aria-labelledby="faq-h">
+    <h2 id="faq-h" class="intro-h reveal" style="margin-bottom:clamp(48px,7vw,96px)">Questions</h2>
+    <div class="faq">
+      <ul role="tablist" aria-label="Questions" id="faq-list"></ul>
+      <p class="answer" id="faq-answer" role="tabpanel" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="cta wrap" aria-labelledby="cta-h">
+    <h2 id="cta-h" class="reveal">Set it up, or read the code first.</h2>
+    <div class="row reveal d1">
+      <a class="button" href="https://github.com/Prasanna163/bulk-paper-downloader">Open the repository</a>
+      <a class="button ghost" href="#setup">Set it up</a>
+    </div>
+    <p class="sub reveal d2">Free to use. Check your library's licence before you use it: some forbid bulk downloading.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="grid">
+    <p>Bulk Paper Downloader</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/Prasanna163/bulk-paper-downloader">Code</a>
+      <a href="#setup">Set up</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <p class="right">Built for one lab at a time.</p>
+  </div>
+  <p class="credit">Photographs from Unsplash via picsum.photos, used as atmosphere: Hartmut Tobies (vaulted corridor). Not a picture of any publisher or library.</p>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // reveal on enter, once
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }, { threshold: 0.2 });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+  // switches
+  document.querySelectorAll("[data-band]").forEach((band) => {
+    const sw = band.querySelector(".switch");
+    sw.addEventListener("click", () => {
+      const on = !band.classList.contains("on");
+      band.classList.toggle("on", on);
+      sw.setAttribute("aria-checked", String(on));
+    });
+  });
+
+  // live queue: which lines look like DOIs, grouped by publisher prefix
+  const PUBLISHERS = {
+    "10.1016": "Elsevier", "10.1021": "ACS", "10.1002": "Wiley", "10.1080": "Taylor & Francis",
+    "10.1177": "SAGE", "10.1126": "Science", "10.1109": "IEEE", "10.1371": "PLOS", "10.1038": "Nature"
+  };
+  const area = document.getElementById("dois");
+  const countEl = document.getElementById("count");
+  const summary = document.getElementById("summary");
+  const groups = document.getElementById("groups");
+  const DOI = /^10\.\d{4,9}\/\S+$/;
+
+  const render = () => {
+    const lines = [...new Set(area.value.split(/\n|,|\s+/).map((s) => s.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")).filter(Boolean))];
+    const good = lines.filter((l) => DOI.test(l));
+    const bad = lines.filter((l) => !DOI.test(l));
+    const byPub = {};
+    for (const d of good) {
+      const prefix = d.split("/")[0];
+      const name = PUBLISHERS[prefix] || "Other publisher";
+      byPub[name] = (byPub[name] || 0) + 1;
+    }
+    const prev = countEl.textContent;
+    countEl.textContent = String(good.length);
+    if (prev !== countEl.textContent && !reduce) { countEl.classList.remove("bump"); void countEl.offsetWidth; countEl.classList.add("bump"); }
+    summary.textContent = good.length === 1 ? "paper ready to fetch" : "papers ready to fetch";
+    const rows = Object.entries(byPub).sort((a, b) => b[1] - a[1]).map(([name, n]) =>
+      `<li><span>${name}</span><span>${n} ${n === 1 ? "paper" : "papers"}</span></li>`);
+    if (bad.length) rows.push(`<li class="bad"><span>Not a DOI</span><span>${bad.length} skipped</span></li>`);
+    groups.innerHTML = rows.join("");
+  };
+  area.addEventListener("input", render);
+  render();
+
+  // setup buttons copy the right text
+  const COPY = {
+    claude: "/plugin marketplace add Prasanna163/bulk-paper-downloader\n/plugin install bulk-paper-downloader@bulk-paper-downloader",
+    codex: "git clone https://github.com/Prasanna163/bulk-paper-downloader\ncodex mcp add bulk-paper-downloader -- node \"<full path>/bulk-paper-downloader/dist/server.js\"",
+    cursor: '{\n  "mcpServers": {\n    "bulk-paper-downloader": { "command": "node", "args": ["dist/server.js"] }\n  }\n}',
+    vscode: '{\n  "servers": {\n    "bulk-paper-downloader": { "type": "stdio", "command": "node", "args": ["${workspaceFolder}/dist/server.js"] }\n  }\n}',
+    other: "node <full path>/bulk-paper-downloader/dist/server.js"
+  };
+  const toast = document.getElementById("toast");
+  let timer;
+  const say = (msg) => {
+    toast.textContent = msg; toast.classList.add("show");
+    clearTimeout(timer); timer = setTimeout(() => toast.classList.remove("show"), 2200);
+  };
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const key = btn.dataset.copy;
+      try { await navigator.clipboard.writeText(COPY[key]); say("Copied. Paste it where it says."); }
+      catch { say("Could not copy here. Select the text on the page instead."); }
+    });
+  });
+
+  // faq: a question index with one answer pane
+  const FAQ = [
+    ["Is my library password sent anywhere?", "No. You sign in to your library in your own browser. The assistant never receives your password or cookies, and the tool never types into your library's pages."],
+    ["Will my library notice?", "Yes, and that is intended. Every PDF is opened in a tab, so your library's counter sees it and its daily limit applies. The tool stops at that limit rather than working around it."],
+    ["Does it solve CAPTCHAs or human checks?", "No. When a publisher asks you to prove you are human, the job pauses and leaves the tab open. You complete the check, then ask the assistant to resume."],
+    ["Can I save the papers somewhere else?", "Yes. Name a folder in your request, such as D:\\Thesis\\PFAS, or set PAPERS_DIR once in the server's settings. The default is a Papers folder in your home directory."],
+    ["Is it allowed?", "That depends on your library and the publisher. Many licences forbid bulk downloading and some publishers cut off whole institutes for it. Check your library's policy first."]
+  ];
+  const list = document.getElementById("faq-list");
+  const answer = document.getElementById("faq-answer");
+  const pick = (i, focus) => {
+    const btns = [...list.querySelectorAll("button")];
+    btns.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); b.tabIndex = i === j ? 0 : -1; });
+    if (focus) btns[i].focus();
+    answer.classList.add("swap");
+    setTimeout(() => { answer.textContent = FAQ[i][1]; answer.classList.remove("swap"); }, reduce ? 0 : 160);
+  };
+  FAQ.forEach(([q], i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.setAttribute("role", "tab"); b.id = "faq-" + i; b.type = "button";
+    b.textContent = q;
+    b.addEventListener("click", () => pick(i, false));
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        pick((i + (e.key === "ArrowDown" ? 1 : FAQ.length - 1)) % FAQ.length, true);
+      }
+    });
+    li.appendChild(b); list.appendChild(li);
+  });
+  pick(0, false);
+  answer.textContent = FAQ[0][1];
+})();
+</script>
+</body>
+</html>
