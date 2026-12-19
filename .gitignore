@@ -4,3 +4,4 @@ data/
 *.pdf
 *.log
 .env
+.taste-skill/
