@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stacks: give your AI the papers it can’t reach</title>
 <meta name="description" content="Give your AI assistant a list of DOIs. It downloads the PDFs through your own browser, where you are already signed in to your library.">
+<link rel="icon" href="/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:wght@400;500&display=swap" rel="stylesheet">
@@ -44,7 +45,7 @@ section > h2{margin-bottom:clamp(40px,5vw,72px)}
 .bar a{white-space:nowrap;text-decoration:none;color:var(--ink)}
 .bar nav{display:flex;gap:clamp(14px,2vw,28px)}
 .bar nav a:hover{color:var(--accent)}
-.mark{font-family:var(--display);font-size:clamp(21px,1.7vw,24px);letter-spacing:.03em}
+.mark{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:500;line-height:1}
 
 .hero .two{align-items:center;padding-block:clamp(32px,7vh,88px)}
 .hero-copy{display:grid;gap:32px}
@@ -100,7 +101,7 @@ footer{display:flex;justify-content:space-between;gap:24px;padding-block:32px;ba
 
 <header class="hero wrap">
   <div class="bar">
-    <a class="mark" href="/">Stacks</a>
+    <a class="mark" href="/"><img src="/logo.svg" width="35" height="38" alt="">Stacks</a>
     <nav aria-label="Main">
       <a href="#setup">Set up</a>
       <a href="#questions">Questions</a>
@@ -229,7 +230,7 @@ not-a-doi-here</textarea>
 
 <footer class="wrap">
   <p>Stacks</p>
-  <a href="#setup" style="color:inherit">Set up</a>
+  <a href="/privacy.html" style="color:inherit">Privacy</a>
 </footer>
 
 <script>

@@ -1,3 +1,5 @@
+<img src="docs/logo.png" alt="Stacks logo" width="240">
+
 # Stacks
 
 **Give your AI the papers it can't reach.**

@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stacks privacy</title>
-<meta name="description" content="What Stacks does with your data. It has no server of its own, no accounts and no tracking.">
+<meta name="description" content="What Stacks does with your data. It runs on your computer, with no online service, accounts or tracking.">
+<link rel="icon" href="/logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0c0a08;--ink:#ffffff;--soft:#bdb7af;--accent:#c9a45a;--text:"EB Garamond",Georgia,serif;--display:"Bebas Neue",Impact,sans-serif}
 body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 var(--text);padding:clamp(24px,5vw,72px)}
@@ -16,8 +18,9 @@ p,li{color:var(--soft)} li{margin-bottom:8px} a{color:var(--ink)}
 </head>
 <body>
 <main>
-<h1>Stacks privacy</h1>
-<p>Stacks is a free, open-source tool. It runs on your computer. It has no server of its own, no accounts, no analytics and no advertising.</p>
+<p><a href="/">Stacks</a></p>
+<h1>Privacy</h1>
+<p>Stacks is a free tool that runs on your computer. It has no online service, no accounts, no analytics and no advertising.</p>
 
 <h2>What stays on your computer</h2>
 <ul>
@@ -29,15 +32,12 @@ p,li{color:var(--soft)} li{margin-bottom:8px} a{color:var(--ink)}
 <h2>What leaves your computer</h2>
 <ul>
 <li><strong>DOI checks.</strong> Each DOI is looked up at Crossref (api.crossref.org) and doi.org to confirm it exists. Only the DOI is sent.</li>
-<li><strong>Publisher and library pages.</strong> Stacks opens each article in your own browser, where you are already signed in to your library. Your browser sends the same requests it would send if you opened the article yourself. Stacks never reads or sends your password or cookies.</li>
+<li><strong>Publisher and library pages.</strong> Stacks opens each article in your own browser, where you are already signed in to your library. As on any visit, your browser includes your signed-in session in its requests to those sites. Stacks never reads your password or cookies, and never passes them to the Stacks server or to your assistant.</li>
 <li><strong>Your AI assistant.</strong> The assistant receives DOIs, statuses and counts. If you ask it to read a paper, the text it reads goes to that assistant's provider, under that provider's own privacy policy.</li>
 </ul>
 
 <h2>What the browser extension does</h2>
-<p>The extension talks only to the Stacks server on your own computer (127.0.0.1). It does not save data of its own, and it does not send data to any other place.</p>
-
-<h2>Children</h2>
-<p>Stacks does not knowingly collect data from anyone, including children.</p>
+<p>The extension talks only to the Stacks server on your own computer (127.0.0.1). It sends that server the PDFs and a status for each one. Apart from opening the papers you ask for on publisher and library sites, it contacts nothing else. It does not save data of its own.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the new version will be published on this page with its date.</p>
