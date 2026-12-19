@@ -27,6 +27,7 @@ const pages = {
   "/10.1234/interim": article("10.1234/interim", '<meta name="citation_pdf_url" content="/interim">'),
   "/10.1234/attached": article("10.1234/attached", '<meta name="citation_pdf_url" content="/files/attached.pdf">'),
   "/10.1234/pdf-limit": article("10.1234/pdf-limit", '<meta name="citation_pdf_url" content="/files/over-limit.pdf">'),
+  "/10.1234/rewrite": article("10.1234/rewrite", '<a href="http://publisher.test/files/pdfft-attached.pdf">Open</a>'),
   "/interim": '<script>location.href = "/files/interim.pdf"</script>',
   "/10.1234/paywall": article("10.1234/paywall", '<meta name="citation_pdf_url" content="/buy">'),
   "/buy": "<title>Buy this article</title>",
@@ -42,7 +43,9 @@ before(async () => {
     if (req.headers["proxy-authorization"] !== `Basic ${Buffer.from("user:secret").toString("base64")}`) {
       return res.writeHead(407, { "Proxy-Authenticate": 'Basic realm="t"' }).end();
     }
-    const { pathname } = new URL(req.url);
+    const { hostname, pathname } = new URL(req.url);
+    // Reachable only at the rewritten address.
+    if (hostname === "publisher.test" && /rewrite|pdfft/.test(pathname)) return res.writeHead(403).end();
     if (pathname.startsWith("/files/")) return res.writeHead(200, {
       "Content-Type": "application/pdf",
       ...(pathname.includes("attached") && { "Content-Disposition": "attachment; filename=article.pdf" }),
@@ -69,7 +72,7 @@ before(async () => {
     channel: process.env.TEST_BROWSER ?? "msedge",
     headless: process.env.HEADED !== "1",
     ignoreDefaultArgs: ["--disable-extensions"],
-    args: [`--disable-extensions-except=${ours},${fake}`, `--load-extension=${ours},${fake}`],
+    args: [`--disable-extensions-except=${ours},${fake}`, `--load-extension=${fake},${ours}`],
   });
   // Playwright redirects downloads to files without names. Put the browser's normal behavior back.
   const cdp = await browser.newCDPSession(browser.pages()[0]);

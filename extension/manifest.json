@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bulk Paper Downloader (MyLOFT companion)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minimum_chrome_version": "116",
   "description": "Downloads papers by DOI through your own browser session, on request from the local MCP server.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqhXiMWXK6Lg2Y2K4FJAeTJGReKZ2IgAaqw4Q3s3cLLrjZNlYdV2GG1TiCKyI68mUIfVbSlLqMwgPmdZU7eTybX/bip2lXL/efgeXt691KO5zbqay8VFllbSAT0hel0WPB1C+7bAQD2BgMSVxY8uU9yKS95Mq2+gxWogitHui3WCBQosfzSzKgLtIRE++zUKsWZ3f+dUx9TJ3/1iDNauLJ8oNKxV6WtsA68k22uXmwVjW61UXaVfprhG/ca4X6S5GAMJLv5nln9OPLKtLy2u04NFbyJLgytMe0TifqiQhUamp4smTul09JH4CvjpELpZC5x4IHl0NTaa3O53pdKOy8QIDAQAB",

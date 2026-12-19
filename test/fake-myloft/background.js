@@ -12,3 +12,11 @@ chrome.webRequest.onHeadersReceived.addListener((details) => {
   if (details.statusCode === 200 && type.startsWith("application/pdf")) globalThis.pdfs.push(new URL(details.url).pathname);
   if (details.url.includes("over-limit")) chrome.tabs.update(details.tabId, { url: chrome.runtime.getURL("pdf-limit-exhausted.html") });
 }, { urls: ["*://*/*"] }, ["responseHeaders"]);
+
+// MyLOFT's other mode: move the tab to a rewritten host instead of using a proxy.
+chrome.webNavigation.onBeforeNavigate.addListener(({ frameId, tabId, url }) => {
+  const { hostname, pathname, search } = new URL(url);
+  if (frameId === 0 && hostname === "publisher.test" && /rewrite|pdfft/.test(pathname)) {
+    chrome.tabs.update(tabId, { url: `http://www-sciencedirect-com.institute.test${pathname}${search}` });
+  }
+});

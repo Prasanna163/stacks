@@ -48,3 +48,6 @@ Not tested yet:
   a download. The first one connected now keeps the link, and others wait.
 - The extension is loaded in the real Edge and connects. MyLOFT's proxy was not active at
   that time, so no paper has gone through the real MyLOFT yet.
+- MyLOFT has two modes. `SQUID` uses a browser proxy. `REWRITE` moves the tab to
+  `www-example-com.<institute host>` and sets no proxy, so "no proxy active" does not mean
+  signed out. The extension (0.1.1) now recognises publishers at rewritten addresses.

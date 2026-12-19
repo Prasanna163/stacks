@@ -5,13 +5,19 @@ const PAGE_TIMEOUT = 45000;
 const DOWNLOAD_TIMEOUT = 90000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// MyLOFT may move a link to another host, but it keeps the path and query.
+const samePath = (a, b) => {
+  const [x, y] = [new URL(a), new URL(b)];
+  return x.pathname + x.search === y.pathname + y.search;
+};
 let socket = null;
 
 // --- Link to the local MCP server ---
 
 async function proxyActive() {
-  const { levelOfControl, value } = await chrome.proxy.settings.get({});
-  return levelOfControl === "controlled_by_other_extensions" && value.mode !== "direct" && value.mode !== "system";
+  // Not levelOfControl: it says "controllable" when MyLOFT was installed before this extension.
+  const { value } = await chrome.proxy.settings.get({});
+  return value.mode === "pac_script" || value.mode === "fixed_servers";
 }
 
 function badge(text, title) {
@@ -26,7 +32,7 @@ function connect() {
   let heartbeat;
   const send = async (type) => {
     const active = await proxyActive();
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, proxyActive: active }));
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, proxyActive: active, version: chrome.runtime.getManifest().version }));
   };
   ws.onopen = () => {
     badge("on", "connected");
@@ -97,7 +103,7 @@ async function fromArticlePage(tabId, doi, filename) {
 async function openPdf(tabId, doi, pdfUrl, filename) {
   // Some publishers send the PDF as an attachment, so opening the link starts a download by itself.
   let attachment;
-  const onCreated = (item) => { if (item.url === pdfUrl) attachment ??= item.id; };
+  const onCreated = (item) => { if (samePath(item.url, pdfUrl)) attachment ??= item.id; };
   chrome.downloads.onCreated.addListener(onCreated);
   try {
     await chrome.tabs.update(tabId, { url: pdfUrl });

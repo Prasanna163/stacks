@@ -81,8 +81,9 @@ tool("check_setup", "Check that the user's browser extension is connected and a 
   const connected = await bridge.waitForExtension(CONNECT_WAIT_MS);
   return {
     extension_connected: connected,
+    extension_version: connected ? bridge.extensionVersion : null,
     myloft_proxy_active: connected ? bridge.proxyActive : null,
-    note: "myloft_proxy_active is a hint. It can be false on campus or with institutes that do not use a proxy.",
+    note: "myloft_proxy_active is a hint. False is normal on campus, and for institutes where MyLOFT rewrites addresses instead of using a proxy. If false, try one paper to find out.",
     papers_folder: config.papersDir, remaining_today: queue.remainingToday(), seconds_between_papers: config.delayMs / 1000,
   };
 });

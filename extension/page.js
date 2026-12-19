@@ -13,7 +13,12 @@ export function inspectPage(doi) {
   );
 
   const host = location.hostname;
-  const on = (domain) => host === domain || host.endsWith(`.${domain}`);
+  // For some institutes MyLOFT opens www.example.com as www-example-com.<institute's host>.
+  const on = (domain) => {
+    const rewritten = domain.replace(/-/g, "--").replace(/\./g, "-");
+    const label = host.split(".")[0];
+    return host === domain || host.endsWith(`.${domain}`) || label === rewritten || label.endsWith(`-${rewritten}`);
+  };
   const path = encodeURIComponent(doi).replace(/%2F/g, "/");
   const found = [];
   const add = (href) => {

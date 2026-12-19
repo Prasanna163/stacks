@@ -41,7 +41,10 @@ export class Bridge extends EventEmitter {
     socket.on("message", (data) => {
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
-      if (msg.type === "hello" || msg.type === "ping") this.proxyActive = msg.proxyActive === true;
+      if (msg.type === "hello" || msg.type === "ping") {
+        this.proxyActive = msg.proxyActive === true;
+        this.extensionVersion = /^[\d.]{1,20}$/.test(msg.version) ? msg.version : "older than 0.1.1";
+      }
       if (msg.type === "result") this.#settle(msg.id, msg);
       this.emit("message");
     });
