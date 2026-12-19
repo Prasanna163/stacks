@@ -16,7 +16,7 @@ let socket = null;
 
 function badge(text, title) {
   chrome.action.setBadgeText({ text });
-  chrome.action.setTitle({ title: `Bulk Paper Downloader: ${title}` });
+  chrome.action.setTitle({ title: `Stacks: ${title}` });
 }
 
 function connect() {

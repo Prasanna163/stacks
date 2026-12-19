@@ -1,6 +1,6 @@
 {
   "servers": {
-    "bulk-paper-downloader": {
+    "stacks": {
       "type": "stdio",
       "command": "node",
       "args": ["${workspaceFolder}/dist/server.js"]

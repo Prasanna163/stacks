@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bulk Paper Downloader: give your AI the papers it can’t reach</title>
+<title>Stacks: give your AI the papers it can’t reach</title>
 <meta name="description" content="Give your AI assistant a list of DOIs. It downloads the PDFs through your own browser, where you are already signed in to your library.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +100,7 @@ footer{display:flex;justify-content:space-between;gap:24px;padding-block:32px;ba
 
 <header class="hero wrap">
   <div class="bar">
-    <a class="mark" href="/">Bulk Paper Downloader</a>
+    <a class="mark" href="/">Stacks</a>
     <nav aria-label="Main">
       <a href="#setup">Set up</a>
       <a href="#questions">Questions</a>
@@ -169,7 +169,7 @@ not-a-doi-here</textarea>
         <p class="lead" style="margin-top:20px">It works beside your library’s own extension, such as MyLOFT, in Edge, Chrome or Brave.</p>
       </div>
       <ol class="steps reveal">
-        <li>Download <a href="https://github.com/Prasanna163/bulk-paper-downloader" style="color:inherit">the repository</a>.</li>
+        <li>Download <a href="https://github.com/Prasanna163/stacks" style="color:inherit">the repository</a>.</li>
         <li>Open edge://extensions (or chrome://, brave://) and turn on Developer mode.</li>
         <li>Choose Load unpacked and pick the repository’s extension folder.</li>
         <li>Sign in to your library in that browser.</li>
@@ -179,27 +179,27 @@ not-a-doi-here</textarea>
       <h3 class="wrap reveal" style="margin-bottom:20px">Then, your AI assistant</h3>
       <div class="tool reveal">
         <div><h3>Claude Code</h3><p>Run these two lines inside Claude Code.</p></div>
-        <div class="command"><pre>/plugin marketplace add Prasanna163/bulk-paper-downloader
-/plugin install bulk-paper-downloader@bulk-paper-downloader</pre><button type="button" class="button quiet" aria-label="Copy for Claude Code">Copy</button></div>
+        <div class="command"><pre>/plugin marketplace add Prasanna163/stacks
+/plugin install stacks@stacks</pre><button type="button" class="button quiet" aria-label="Copy for Claude Code">Copy</button></div>
       </div>
       <div class="tool reveal">
         <div><h3>Codex</h3><p>Run once, with the full path to the repository.</p></div>
-        <div class="command"><pre>codex mcp add bulk-paper-downloader -- node "/full/path/to/bulk-paper-downloader/dist/server.js"</pre><button type="button" class="button quiet" aria-label="Copy for Codex">Copy</button></div>
+        <div class="command"><pre>codex mcp add stacks -- node "/full/path/to/stacks/dist/server.js"</pre><button type="button" class="button quiet" aria-label="Copy for Codex">Copy</button></div>
       </div>
       <div class="tool reveal">
         <div><h3>VS Code</h3><p>Open the repository folder and trust the server. Copilot agent mode reads its settings from there.</p></div>
-        <div class="command"><pre>code bulk-paper-downloader</pre><button type="button" class="button quiet" aria-label="Copy for VS Code">Copy</button></div>
+        <div class="command"><pre>code stacks</pre><button type="button" class="button quiet" aria-label="Copy for VS Code">Copy</button></div>
       </div>
       <div class="tool reveal">
         <div><h3>Cursor</h3><p>Save as .cursor/mcp.json in your project.</p></div>
-        <div class="command"><pre>{ "mcpServers": { "bulk-paper-downloader": {
+        <div class="command"><pre>{ "mcpServers": { "stacks": {
   "command": "node",
-  "args": ["/full/path/to/bulk-paper-downloader/dist/server.js"]
+  "args": ["/full/path/to/stacks/dist/server.js"]
 } } }</pre><button type="button" class="button quiet" aria-label="Copy for Cursor">Copy</button></div>
       </div>
       <div class="tool reveal">
         <div><h3>Other MCP clients</h3><p>Start this command over stdio.</p></div>
-        <div class="command"><pre>node "/full/path/to/bulk-paper-downloader/dist/server.js"</pre><button type="button" class="button quiet" aria-label="Copy for Other MCP clients">Copy</button></div>
+        <div class="command"><pre>node "/full/path/to/stacks/dist/server.js"</pre><button type="button" class="button quiet" aria-label="Copy for Other MCP clients">Copy</button></div>
       </div>
     </div>
   </section>
@@ -211,7 +211,7 @@ not-a-doi-here</textarea>
       <div class="reveal"><h3>Which publishers work?</h3><p>ACS and Elsevier have been tested with real subscriptions. Wiley, Taylor &amp; Francis, SAGE, Science and IEEE have rules built in but have not been tested on live pages yet.</p></div>
       <div class="reveal"><h3>Does the assistant see my papers?</h3><p>Not when you download: it gets DOIs, statuses and counts. When you ask it to read a paper, the text goes to your AI provider and stays in that conversation.</p></div>
       <div class="reveal"><h3>Does it solve CAPTCHAs?</h3><p>No. It stops and leaves the tab open for you. It also stops at your library’s limit page and does not try to get around it.</p></div>
-      <div class="reveal"><h3>Where do papers go?</h3><p>To Papers/bulk-paper-downloader in your home folder. Name another folder in your request, or set PAPERS_DIR to change the default.</p></div>
+      <div class="reveal"><h3>Where do papers go?</h3><p>To Papers/stacks in your home folder. Name another folder in your request, or set PAPERS_DIR to change the default.</p></div>
       <div class="reveal"><h3>What do I need?</h3><p>Node.js 20 or newer, and Edge, Chrome or Brave signed in to your library. Keep the browser open while papers download.</p></div>
     </div>
   </section>
@@ -221,14 +221,14 @@ not-a-doi-here</textarea>
       <h2 class="reveal">Read the code first</h2>
       <div class="reveal">
         <p class="lead">It runs on your computer and uses your library account, so look at what it does before you install it.</p>
-        <a class="button" href="https://github.com/Prasanna163/bulk-paper-downloader">Open the repository</a>
+        <a class="button" href="https://github.com/Prasanna163/stacks">Open the repository</a>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="wrap">
-  <p>Bulk Paper Downloader</p>
+  <p>Stacks</p>
   <a href="#setup" style="color:inherit">Set up</a>
 </footer>
 

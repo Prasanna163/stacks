@@ -56,7 +56,7 @@ function report(job) {
   };
 }
 
-const server = new McpServer({ name: "bulk-paper-downloader", version: "0.2.0" });
+const server = new McpServer({ name: "stacks", version: "0.2.0" });
 
 function tool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {

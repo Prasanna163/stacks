@@ -73044,20 +73044,20 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 var root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-var dataDir = path.resolve(process.env.BPD_DATA_DIR ?? path.join(os.homedir(), ".bulk-paper-downloader"));
+var dataDir = path.resolve(process.env.STACKS_DATA_DIR ?? path.join(os.homedir(), ".stacks"));
 function number4(name, fallback, min, max) {
   const value = Number(process.env[name] ?? fallback);
   if (!Number.isFinite(value)) throw new Error(name + " must be a number");
   return Math.min(max, Math.max(min, value));
 }
 var config2 = {
-  papersDir: path.resolve(process.env.PAPERS_DIR ?? path.join(os.homedir(), "Papers", "bulk-paper-downloader")),
+  papersDir: path.resolve(process.env.PAPERS_DIR ?? path.join(os.homedir(), "Papers", "stacks")),
   stateFile: path.join(dataDir, "state.json"),
   readingDir: path.join(dataDir, "reading"),
   maxPerDay: number4("MAX_PER_DAY", 40, 1, 200),
   delayMs: number4("DELAY_SECONDS", 5, 3, 3600) * 1e3,
   // The extension always uses 47163. Only test/live.js sets another port, to stay away from the real browser.
-  port: number4("BPD_PORT", 47163, 1024, 65535),
+  port: number4("STACKS_PORT", 47163, 1024, 65535),
   expectedVersion: JSON.parse(fs.readFileSync(path.join(root, "extension/manifest.json"), "utf8")).version,
   // Derived from the public key in extension/manifest.json, so it is the same on every install.
   extensionOrigin: "chrome-extension://nhfdahokmgehdgmechjdboogppahpfgh"
@@ -73087,7 +73087,7 @@ function fileNameFor(doi) {
 }
 async function verifyDoi(doi, fetchFn = fetch) {
   const get = (url2) => fetchFn(url2, {
-    headers: { "User-Agent": "bulk-paper-downloader/0.1" },
+    headers: { "User-Agent": "stacks/0.1" },
     signal: AbortSignal.timeout(2e4)
   });
   try {
@@ -73574,7 +73574,7 @@ function report(job) {
     remaining_today: queue.remainingToday()
   };
 }
-var server = new McpServer({ name: "bulk-paper-downloader", version: "0.2.0" });
+var server = new McpServer({ name: "stacks", version: "0.2.0" });
 function tool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {
     try {

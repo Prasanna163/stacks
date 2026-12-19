@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "bulk-paper-downloader": { "command": "node", "args": ["dist/server.js"] }
+    "stacks": { "command": "node", "args": ["dist/server.js"] }
   }
 }

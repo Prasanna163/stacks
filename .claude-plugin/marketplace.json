@@ -1,9 +1,9 @@
 {
-  "name": "bulk-paper-downloader",
-  "owner": { "name": "Bulk Paper Downloader contributors" },
+  "name": "stacks",
+  "owner": { "name": "Stacks contributors" },
   "plugins": [
     {
-      "name": "bulk-paper-downloader",
+      "name": "stacks",
       "source": "./",
       "description": "Download papers by DOI through your own signed-in browser session, and let Claude read them."
     }

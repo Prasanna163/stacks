@@ -23,7 +23,7 @@ export function fileNameFor(doi) {
 /** Looks the DOI up in Crossref, then doi.org for DOIs registered elsewhere (such as DataCite). */
 export async function verifyDoi(doi, fetchFn = fetch) {
   const get = (url) => fetchFn(url, {
-    headers: { "User-Agent": "bulk-paper-downloader/0.1" },
+    headers: { "User-Agent": "stacks/0.1" },
     signal: AbortSignal.timeout(20000),
   });
   try {

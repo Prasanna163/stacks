@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Bulk Paper Downloader (MyLOFT companion)",
+  "name": "Stacks",
   "version": "0.2.0",
   "minimum_chrome_version": "116",
   "description": "Downloads papers by DOI through your own browser session, on request from the local MCP server.",
@@ -19,6 +19,6 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Bulk Paper Downloader"
+    "default_title": "Stacks"
   }
 }
