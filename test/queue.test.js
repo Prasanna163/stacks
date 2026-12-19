@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
 import { Queue } from "../server/queue.js";
+
+const dirs = [];
+after(() => Promise.all(dirs.map((d) => fs.rm(d, { recursive: true, force: true }))));
 
 async function setup(respond, options = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bpd-"));
+  dirs.push(dir);
   const config = { papersDir: path.join(dir, "papers"), stateFile: path.join(dir, "data/state.json"), maxPerDay: 10, delayMs: 1, ...options };
   const requests = [];
   const bridge = {
