@@ -57,3 +57,6 @@ Not tested yet:
 - The extension no longer waits for pages to finish loading, and reloads itself once when
   its files on disk are newer (from 0.1.3 on).
 - Removed: the proxy hint (misleading, and needed a permission), `index.csv`, `READ_MINUTES`.
+- Extension 0.1.4 in the real Edge with MyLOFT: three ACS papers (2018, 2019, 2026)
+  downloaded in about 8 seconds each, and each file's title matches Crossref.
+  ScienceDirect stopped at a human check on the article page, before any PDF was requested.
