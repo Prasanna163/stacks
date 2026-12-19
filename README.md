@@ -172,8 +172,9 @@ the library's limit is hit.
   Text the assistant has read was sent to its provider and stays in that conversation.
 - Some publisher licences restrict giving their papers to AI tools. Check that as well.
 - Figures, scanned pages and complex tables may not come through in read mode.
-- So far, ACS and Elsevier have been tested with real subscriptions on live pages.
-  Other publishers have rules built in but are not yet confirmed on live pages.
+- ACS, Elsevier, the Royal Society of Chemistry (RSC), Wiley and Nature have been tested with real
+  subscriptions on live pages. Taylor & Francis, SAGE, Science and IEEE have rules built in but are
+  not yet confirmed on live pages. Other publishers may also work; please report what you find.
 
 ## Development
 

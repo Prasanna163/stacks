@@ -73538,10 +73538,10 @@ var IDLE_MS = 10 * 60 * 1e3;
 var CONNECT_WAIT_MS = 35e3;
 var NEXT_STEP = {
   needs_user: "The publisher is asking for a human check. The user should complete it in the tab left open in their browser, then the job can be resumed.",
-  limit_reached: "MyLOFT reports that the institute's daily PDF limit is reached. Resume tomorrow. Do not try to work around it.",
+  limit_reached: "The library's access reports that its daily PDF limit is reached. Resume tomorrow. Do not try to work around it.",
   daily_cap: "This tool's own daily cap is reached. Resume tomorrow.",
   browser_disconnected: "The browser closed or the extension stopped. The user should open the browser, then the job can be resumed.",
-  repeated_failures: "Several papers in a row failed. The user should check that they are signed in to MyLOFT, then the job can be resumed.",
+  repeated_failures: "Several papers in a row failed. The user should check that they are still signed in to their library, or still on campus Wi-Fi or the VPN, then the job can be resumed.",
   server_restarted: "The server restarted during this job. It can be resumed.",
   internal_error: "The job stopped on an internal error. It can be resumed."
 };
@@ -73596,7 +73596,7 @@ async function begin(dois, options) {
   return report(await queue.start(dois, options));
 }
 var jobId = { job_id: external_exports.string().optional().describe("Defaults to the most recent job") };
-tool("check_setup", "Check that the user's browser extension is connected. Can take 35 seconds. It cannot tell whether the user is signed in to MyLOFT: only a paper can.", {}, async () => {
+tool("check_setup", "Check that the user's browser extension is connected. Can take 35 seconds. It cannot tell whether the user has access to the papers: only a paper can.", {}, async () => {
   const connected = await bridge.waitForExtension(CONNECT_WAIT_MS);
   return {
     extension_connected: connected,

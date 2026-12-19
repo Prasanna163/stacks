@@ -2,7 +2,7 @@
   "name": "stacks",
   "version": "0.2.0",
   "private": true,
-  "description": "Downloads papers by DOI through the user's own browser session (MyLOFT) and lets an AI assistant read them",
+  "description": "Downloads papers by DOI through the user's own browser session, using their institute's access, and lets an AI assistant read them",
   "license": "MIT",
   "type": "module",
   "engines": {
